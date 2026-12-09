@@ -563,6 +563,9 @@ function tuckerCard(c){
 /* ================= SOLO MODE: COMPUTER PLAYERS ================= */
 const AI_NAMES=['Dusty','Shazza','Macca','Bazza','Kel'];
 const isAI=i=>!!(S&&S.players[i]&&S.players[i].ai);
+// Computer players are run by one phone: in solo that's yours; online it's the host's.
+const runsAI=()=>!!(S&&(S.solo||(typeof ON!=='undefined'&&ON&&ON.host)));
+const aiKick=()=>{if(!runsAI()||!isAI(S.active)||aiRunning||busy)return;if(S.moved)nextPlayer();else aiTurn()};
 let aiRunning=false;
 function aiDo(p,desc,fn){if(fn)fn();S.log.unshift({t:Date.now(),d:desc});S.log=S.log.slice(0,120);save();if(!$('#modal').classList.contains('open'))render();toast('🤖 '+desc)}
 const taxOf=p=>{const c=t=>p.paddocks.filter(d=>d.t===t).length;return c('nat')*50+c('imp')*200+c('irr')*500+pens(p)*100+Math.round(Math.max(0,p.cash)/1000)*200};
@@ -674,7 +677,7 @@ async function aiMove(i,n,label){
   await aiResolve(i,sp);
 }
 async function aiTurn(){
-  if(aiRunning||!S||!S.solo||!isAI(S.active)||S.moved)return;
+  if(aiRunning||!S||!runsAI()||!isAI(S.active)||S.moved)return;
   aiRunning=true;undoStack=[];const i=S.active,p=S.players[i];
   try{
     render();await sleep(1100);
@@ -1213,10 +1216,12 @@ const FACES='⚀⚁⚂⚃⚄⚅';
 function drawControls(){
   const c=$('#ctl');if(!c)return;const p=TP();const B=buildBoard();const here=B[p.pos||0];
   const dot=`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${COLORS[S.active]};vertical-align:-1px"></span>`;
-  if(S.solo&&isAI(S.active)){
+  if((S.solo||ON)&&isAI(S.active)){
     c.innerHTML=`<div class="row"><div class="grow">${dot} <b>🤖 ${esc(p.name)} is playing…</b><div class="muted">${S.moved?`${S.lastLabel?'Rolled '+S.lastLabel:'Moved '+S.lastN} → ${here.n}`:'Thinking about it…'}</div></div></div>
-    <div class="feed">${S.log.slice(0,5).map((l,k)=>`<div${k===0?' class="new"':''}>${esc(l.d)}</div>`).join('')}</div>`;
-    if(!aiRunning&&!busy)setTimeout(()=>{if(S.moved&&isAI(S.active))nextPlayer();else aiTurn()},700);
+    <div class="feed">${S.log.slice(0,5).map((l,k)=>`<div${k===0?' class="new"':''}>${esc(l.d)}</div>`).join('')}</div>
+    ${ON&&!ON.host?`<div class="hint" style="text-align:center;margin-top:8px">Computer players run on ${esc(ROOM&&ROOM.host||'the host')}'s phone.</div>`:''}
+    ${ON&&ON.host?`<div class="hint" style="text-align:center;margin-top:8px">Computer players run on your phone — keep this page open.</div>`:''}`;
+    if(runsAI()&&!aiRunning&&!busy)setTimeout(aiKick,700);
     return;
   }
   if(ON&&S.active!==meIdx()){
@@ -1253,7 +1258,7 @@ function nextPlayer(){
   let guard=0;S.active=nextIdx();
   while(TP().miss&&guard++<S.players.length*3){const q=TP();q.miss=(q.miss===true?1:q.miss)-1;S.log.unshift({t:Date.now(),d:`${q.name} missed a throw`});toast(`${q.name} misses this throw`);S.active=nextIdx()}
   S.moved=false;save();render();
-  if(S.solo&&isAI(S.active)&&tab!=='board')setTimeout(aiTurn,900);
+  if(runsAI()&&isAI(S.active)&&tab!=='board')setTimeout(aiTurn,900);
 }
 async function rollDice(){
   if(busy)return;busy=true;const d1=$('#d1'),d2=$('#d2');
@@ -1353,6 +1358,7 @@ function applyRoom(room){
   const lm=S.lastMove,seen=ON.seenMove;ON.seenMove=lm?lm.seq:0;
   render();
   if(had&&lm&&lm.seq>seen&&lm.idx!==meIdx()&&tab==='board')animateRemote(lm);
+  if(runsAI()&&isAI(S.active)&&tab!=='board')setTimeout(aiKick,900);
 }
 function flushPending(){if(pendingRoom&&!busy&&!pushing&&!dirty&&!modalOpen()){const r=pendingRoom;pendingRoom=null;applyRoom(r)}}
 function schedulePush(){if(!ON||!ROOM||!ROOM.started||!S)return;dirty=true;if(!pushing)doPush()}
@@ -1384,7 +1390,9 @@ function renderLobby(){
     <div style="word-break:break-all;font-size:14px;margin:8px 0">${esc(link)}</div>
     <button class="btn alt" id="copy">Copy link</button></div>
   <div class="card"><b>Players (${n}/6)</b>
-    ${ROOM.lobby.map((p,i)=>`<div class="pad"><span style="width:16px;height:16px;border-radius:50%;background:${COLORS[i]};flex:none"></span><div class="grow"><b>${esc(p.name)}</b>${p.name===ROOM.host?' ⭐ host':''}${p.name.toLowerCase()===ON.name.toLowerCase()?' (you)':''}<div class="muted">${esc(p.station)}</div></div></div>`).join('')}
+    ${ROOM.lobby.map((p,i)=>`<div class="pad"><span style="width:16px;height:16px;border-radius:50%;background:${COLORS[i]};flex:none"></span><div class="grow"><b>${esc(p.name)}</b>${p.name===ROOM.host?' ⭐ host':''}${p.name.toLowerCase()===ON.name.toLowerCase()?' (you)':''}<div class="muted">${esc(p.station)}${p.bot?' · computer player':''}</div></div>${p.bot&&ON.host?`<button class="btn small alt" data-unbot="${esc(p.name)}">Remove</button>`:''}</div>`).join('')}
+    ${ON.host&&n<6?`<button class="btn alt" id="addbot">🤖 Add a computer player</button>`:''}
+    ${ROOM.lobby.some(p=>p.bot)?`<div class="hint" style="margin-top:6px">Computer players' turns run on ${ON.host?'your':esc(ROOM.host)+'\'s'} phone, so ${ON.host?'keep this page open':'the host needs to keep the game open'} during the game.</div>`:''}
     <div class="muted" style="margin-top:6px">Starting cash ${money(ROOM.cash)} each${ROOM.listed?' · listed in open games':' · private (code only)'}</div></div>
   ${(ROOM.pending||[]).length?`<div class="card"><b>Asking to join</b>${ROOM.pending.map(r=>`<div class="pad"><div class="grow"><b>${esc(r.name)}</b><div class="muted">${esc(r.station)}</div></div>${ON.host?`<button class="btn small" data-acc="${r.rid}">Accept</button><button class="btn small alt" data-rej="${r.rid}">Reject</button>`:'<span class="muted">waiting for host</span>'}</div>`).join('')}</div>`:''}
   ${ON.host&&n>=2&&n<=3?`<label class="chk card"><input type="checkbox" id="adv"> Advanced game — each player runs ${n===2?'3 stations, $6,000 each':'2 stations, $4,000 each'}</label>`:''}
@@ -1392,10 +1400,12 @@ function renderLobby(){
   <button class="btn alt" id="leave">Leave</button></main>`;
   $('#copy').onclick=()=>{try{navigator.clipboard.writeText(link).then(()=>toast('Link copied'),()=>toast('Copy it from the screen'))}catch(e){toast('Copy it from the screen')}};
   $('#leave').onclick=async()=>{await api('/api/leave',{code:ON.code,pid:ON.pid});leaveOnline()};
+  const ab=$('#addbot');if(ab)ab.onclick=async()=>{ab.disabled=true;const r=await api('/api/bot',{code:ON.code,pid:ON.pid});if(!r.ok){toast(r.error||'Could not add');ab.disabled=false}};
+  document.querySelectorAll('[data-unbot]').forEach(x=>x.onclick=async()=>{x.disabled=true;const r=await api('/api/bot',{code:ON.code,pid:ON.pid,remove:x.dataset.unbot});if(!r.ok){toast(r.error||'Could not remove');x.disabled=false}});
   document.querySelectorAll('[data-acc],[data-rej]').forEach(x=>x.onclick=async()=>{x.disabled=true;const r=await api('/api/decide',{code:ON.code,pid:ON.pid,rid:x.dataset.acc||x.dataset.rej,accept:!!x.dataset.acc});if(!r.ok)toast(r.error||'Could not do that')});
   const st=$('#start');if(st)st.onclick=async()=>{
     st.disabled=true;
-    const players=ROOM.lobby.map(l=>newPlayer(l.name,l.station,ROOM.cash));const adv=!!($('#adv')&&$('#adv').checked);if(adv)makeAdvanced(players);
+    const players=ROOM.lobby.map(l=>Object.assign(newPlayer(l.name,l.station,ROOM.cash),l.bot?{ai:true}:{}));const adv=!!($('#adv')&&$('#adv').checked);if(adv)makeAdvanced(players);
     const state={players,active:0,log:[{t:Date.now(),d:adv?'Advanced game started':'Game started'}],amounts:{},wool:{},startCash:ROOM.cash,ramOwner:{},advanced:adv};
     const r=await api('/api/start',{code:ON.code,pid:ON.pid,state});
     if(!r.ok){toast(r.error||'Could not start');st.disabled=false}
