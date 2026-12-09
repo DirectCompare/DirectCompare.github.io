@@ -118,6 +118,15 @@ details .in ul{padding-left:18px;margin:4px 0}
 .nums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
 .nums button{padding:10px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
 nav button{font-size:11px}
+
+.others{margin-top:6px;display:flex;flex-direction:column;gap:1px;border-top:1px dashed var(--line);padding-top:5px}
+.orow{display:flex;align-items:center;gap:6px;border:0;background:none;padding:3px 0;font-size:12.5px;color:var(--muted);text-align:left;width:100%}
+.orow b{color:var(--ink);font-weight:600}
+.ov{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.odot{width:9px;height:9px;border-radius:50%;flex:none}
+.feed{margin-top:8px;font-size:13px;color:var(--muted)}
+.feed div{padding:4px 0;border-top:1px solid var(--line)}
+.feed div.new{color:var(--ink);font-weight:600}
 </style>
 </head>
 <body>
@@ -172,8 +181,8 @@ function remember(k,v){S.amounts=S.amounts||{};S.amounts[k]=v}
 function resTable(rows,totLabel,tot){return `<table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="tot"><td>${totLabel}</td><td class="${tot>=0?'pos':'neg'}">${money(tot)}</td></tr></table>`}
 
 /* ---------- modal ---------- */
-function openModal(title,html,bind){$('#mTitle').textContent=title;const old=$('#mBody'),nb=document.createElement('div');nb.id='mBody';old.replaceWith(nb);nb.innerHTML=html;$('#modal').classList.add('open');$('.sheet').scrollTop=0;if(bind)bind($('#mBody'))}
-function closeModal(){$('#modal').classList.remove('open');render();if(mq.length){const f=mq.shift();setTimeout(f,250)}else flushPending()}
+function openModal(title,html,bind){if(typeof ON!=='undefined'&&ON&&S&&ROOM&&ROOM.started&&S.active===meIdx()&&!(S.watch&&S.watch.title===title)){S.watch={idx:meIdx(),title,t:Date.now()};save()}$('#mTitle').textContent=title;const old=$('#mBody'),nb=document.createElement('div');nb.id='mBody';old.replaceWith(nb);nb.innerHTML=html;$('#modal').classList.add('open');$('.sheet').scrollTop=0;if(bind)bind($('#mBody'))}
+function closeModal(){$('#modal').classList.remove('open');if(ON&&S&&S.watch&&S.watch.idx===meIdx()&&!mq.length){S.watch=null;save()}render();if(mq.length){const f=mq.shift();setTimeout(f,250)}else flushPending()}
 $('#mClose').onclick=closeModal;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
@@ -231,6 +240,7 @@ function render(){
       <button class="iconbtn" id="undo" ${undoStack.length&&(!ON||ON.myV===ON.v)?'':'disabled'}>↶ Undo</button></div>
     <div class="chips">${S.players.map((q,i)=>`<button class="chip ${i===S.active?'on':''}" data-i="${i}">${ON&&i===S.active?'🎲 ':''}${esc(q.name)}${ON&&i===meIdx()?' (you)':''}</button>`).join('')}</div>
     <div class="status"><span>💰 <b>${money(p.cash)}</b></span><span>🐑 <b>${pens(p)}</b> pens (${(pens(p)*200).toLocaleString()} sheep)</span><span>🐏 <b>${rc(p)}</b> stud</span>${tags}</div>
+    ${S.players.length>1?`<div class="others">${S.players.map((q,i)=>({q,i})).filter(o=>o.i!==meIdx()).map(o=>`<button class="orow" data-o="${o.i}"><span class="odot" style="background:${COLORS[o.i]}"></span><b>${esc(o.q.name)}</b>${o.i===S.active?' 🎲':''}<span class="ov">${money(o.q.cash)} · ${pens(o.q)} pens · ${o.q.paddocks.filter(d=>d.t==='irr').length}/5 irr · ${rc(o.q)} 🐏${o.q.drought?' 🌵':''}${o.q.bore?' 💧':''}${o.q.hay?' 🌾':''}${o.q.miss?' 🏙️':''}${bonusCount(o.q)?' +'+bonusCount(o.q)*20+'%':''}</span></button>`).join('')}</div>`:''}
   </header>
   <main id="main"></main>
   <nav>
@@ -241,6 +251,7 @@ function render(){
     <button data-t="rules" class="${tab==='rules'?'on':''}"><span class="ic">📖</span>Rules</button>
   </nav>`;
   $('#undo').onclick=undo;
+  document.querySelectorAll('.orow').forEach(b=>b.onclick=()=>mPeek(+b.dataset.o));
   if($('#online'))$('#online').onclick=()=>openModal('Play online',`<div class="rule">Everyone plays on their own phone. <b>Host</b> to get a code and link to send the others, or <b>Join</b> if someone has sent you one.<br><br>Your one-phone game stays saved here.</div><button class="btn" id="oh">Host a game</button><button class="btn alt" id="oj">Join a game</button>`,b=>{b.querySelector('#oh').onclick=mHost;b.querySelector('#oj').onclick=()=>mJoin('')});
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(busy||ON)return;if(S.active!==+c.dataset.i)S.moved=false;S.active=+c.dataset.i;save();render()});
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.t;render();window.scrollTo(0,0)});
@@ -484,6 +495,19 @@ function mStudDies(){
   ${lose?`<div class="warn"><b>${lose.n}</b> (fee ${money(lose.fee)}) goes back to the Bank.${mine[1]&&mine[1].fee===lose.fee?' Tied fees — if you lose a different one, fix it on the Station tab.':''}</div><button class="btn" id="go">Lose ${lose.n}</button>`:'<div class="rule">You have no stud rams — carry on. 🍀</div>'}`,b=>{
     const g=b.querySelector('#go');if(g)g.onclick=()=>commit(`${p.name}'s ${lose.n} died`,()=>{delete S.ramOwner[lose.n]});
   });
+}
+
+function mPeek(i){
+  const q=S.players[i];const mine=RAMS.filter(r=>ownerOf(r)===i).map(r=>r.n);
+  const icons=[q.bonus.worm?'Worm Control':'',q.bonus.weeds?'Weeds & Insects':'',q.bonus.fert?'Fertiliser':''].filter(Boolean);
+  openModal(q.name+' — '+q.station,`
+  <div class="card"><div class="row"><div class="grow"><b>Cash</b></div><b>${money(q.cash)}</b></div>
+  <div class="row"><div class="grow">Sheep</div>${pens(q)} pens (${(pens(q)*200).toLocaleString()})</div>
+  <div class="row"><div class="grow">On board</div>${buildBoard()[q.pos||0].n}${i===S.active?' · 🎲 their turn':''}</div></div>
+  <div class="card">${q.paddocks.map((d,k)=>`<div class="pad"><div class="swatch ${d.t}"></div><div class="grow"><b>Paddock ${k+1}</b> · ${TNAME[d.t]}<div class="muted">${d.pens}/${CAP[d.t]} pens${d.m?' · mortgaged '+money(d.m):''}</div></div></div>`).join('')}</div>
+  <div class="card"><div>🐏 Stud rams: <b>${mine.length?mine.join(', '):'none'}</b></div>
+  <div>🎟️ Bonus icons: <b>${icons.length?icons.join(', ')+' (+'+icons.length*20+'%)':'none'}</b></div>
+  <div>${q.hay?'🌾 Has a haystack':'No haystack'}${q.drought?` · 🌵 drought (${q.dLeft??44} squares left)`:''}${q.bore?` · 💧 bore ban (${q.bLeft??44} left)`:''}${q.miss?' · 🏙️ misses next throw':''}</div></div>`);
 }
 
 function mTown(){
@@ -866,7 +890,9 @@ function drawControls(){
   const dot=`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${COLORS[S.active]};vertical-align:-1px"></span>`;
   if(ON&&S.active!==meIdx()){
     c.innerHTML=`<div class="row"><div class="grow">${dot} <b>${esc(p.name)}'s turn</b><div class="muted">${S.moved?`${S.lastLabel?'Rolled '+S.lastLabel:'Moved '+S.lastN} → ${here.n}`:'Waiting for them to roll…'}</div></div></div>
-    <div class="hint" style="text-align:center;margin-top:8px">The board moves on its own. Actions, Station and Landed on all work for you while you wait.</div>
+    ${S.watch&&S.watch.idx===S.active?`<div class="warn" style="margin-top:8px">👀 ${esc(p.name)} is looking at <b>${esc(S.watch.title)}</b></div>`:''}
+    <div class="feed">${S.log.slice(0,5).map((l,k)=>`<div${k===0?' class="new"':''}>${esc(l.d)}</div>`).join('')}</div>
+    <div class="hint" style="text-align:center;margin-top:8px">Actions, Station and Landed on all work for you while you wait.</div>
     ${ON.host?`<button class="btn alt" id="hskip">Skip ${esc(p.name)}'s turn (host)</button>`:''}`;
     if(c.querySelector('#hskip'))c.querySelector('#hskip').onclick=()=>{snapshot();S.log.unshift({t:Date.now(),d:`Host skipped ${p.name}'s turn`});nextPlayer()};
     return;
@@ -990,6 +1016,7 @@ function applyRoom(room){
   if(S&&!first&&room.v<=ON.v)return;
   if(busy||pushing||dirty||modalOpen()){pendingRoom=room;return}
   const had=!!S;S=room.state;ON.v=room.v;normalize();idxFromName();undoStack=[];cacheRoom();
+  const nl=(S.log||[]).filter(l=>l.t>(ON.logT||0));if(had&&nl.length)toast(nl[0].d);ON.logT=S.log&&S.log[0]?S.log[0].t:0;
   const lm=S.lastMove,seen=ON.seenMove;ON.seenMove=lm?lm.seq:0;
   render();
   if(had&&lm&&lm.seq>seen&&lm.idx!==meIdx()&&tab==='board')animateRemote(lm);
@@ -1001,7 +1028,7 @@ async function doPush(){
   while(dirty){
     dirty=false;
     const r=await api('/api/state',{code:ON.code,pid:ON.pid,v:ON.v,state:S});
-    if(r.ok){ON.v=r.v;ON.myV=r.v;cacheRoom()}
+    if(r.ok){ON.v=r.v;ON.myV=r.v;ON.logT=S.log&&S.log[0]?S.log[0].t:0;cacheRoom()}
     else if(r.status===409&&r.room){ROOM=r.room;S=r.room.state;ON.v=r.room.v;ON.seenMove=S.lastMove?S.lastMove.seq:0;normalize();idxFromName();undoStack=[];dirty=false;cacheRoom();if(!busy&&!modalOpen())render();toast('Someone changed the game at the same moment — please redo your last step')}
     else if(r.status===403){const j=await api('/api/join',{code:ON.code,name:ON.name});if(j.ok){ON.pid=j.pid;saveSess()}dirty=true;await sleep(300)}
     else if(r.status===404){pushing=false;dirty=false;await recover();return}
