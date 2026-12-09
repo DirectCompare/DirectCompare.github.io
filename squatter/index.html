@@ -133,6 +133,7 @@ nav button{font-size:11px}
 header>.top,header>.chips,header>.status,header>.others{max-width:720px;margin-left:auto;margin-right:auto}
 .ov{margin-left:6px;padding-left:0}
 .orow b{min-width:0}
+.stn{cursor:pointer}
 </style>
 </head>
 <body>
@@ -877,7 +878,19 @@ function centreSVG(){
   const lab=names.map(([n,m])=>{const a=m*Math.PI/180;let rot=m+90;rot=((rot+180)%360+360)%360-180;if(rot>90)rot-=180;if(rot<-90)rot+=180;
     const tr=(r,t,cls)=>`<text x="${(cx+r*Math.cos(a)).toFixed(1)}" y="${(cy+r*Math.sin(a)).toFixed(1)}" transform="rotate(${rot} ${(cx+r*Math.cos(a)).toFixed(1)} ${(cy+r*Math.sin(a)).toFixed(1)})" class="${cls}">${t}</text>`;
     const owners=S.players.map((q,i)=>({q,i})).filter(o=>o.q.station===n);
-    return tr(R*0.866*0.88,esc(n.toUpperCase()),'sl')+owners.map((o,k)=>tr(R*0.866*(0.62-k*0.1),esc(o.q.name),'pl" fill="'+COLORS[o.i])).join('');}).join('');
+    const ap=R*0.866;
+    const pads=owners.slice(0,1).map(o=>{
+      const r=ap*0.6,x=(cx+r*Math.cos(a)).toFixed(1),y=(cy+r*Math.sin(a)).toFixed(1);
+      const BW=21,G=2.2,tot=5*BW+4*G;
+      const box=o.q.paddocks.map((d,k)=>{
+        const bx=-tot/2+k*(BW+G),by=-11,cap=CAP[d.t];let dots='';
+        for(let j=0;j<6;j++){if(j>=cap)break;const dx=bx+4.2+(j%3)*6.3,dy=by+6+Math.floor(j/3)*9.5;
+          dots+=j<d.pens?`<circle cx="${dx}" cy="${dy}" r="2.7" fill="#fff" stroke="#3b2a14" stroke-width=".8"/>`:`<circle cx="${dx}" cy="${dy}" r="2.3" fill="none" stroke="rgba(255,255,255,.75)" stroke-width=".8"/>`}
+        const fill=d.t==='nat'?'#e08a1e':d.t==='imp'?'#4f8a28':'#1f6aa5';
+        return `<rect x="${bx}" y="${by}" width="${BW}" height="22" rx="3" fill="${fill}" stroke="#fff" stroke-width="1.6"${d.m?' stroke-dasharray="3 2"':''}/>${dots}`}).join('');
+      return `<g class="stn" data-peek="${o.i}" transform="translate(${x} ${y}) rotate(${rot})">${box}</g>`}).join('');
+    const who=owners.map(o=>`<tspan fill="${COLORS[o.i]}" style="stroke:#fff;stroke-width:3.5px"> ${esc(o.q.name.slice(0,12))}</tspan>`).join('');
+    return tr(ap*0.88,esc(n.toUpperCase())+who,'sl')+pads;}).join('');
   return `<svg class="centre" viewBox="0 0 500 500"><polygon points="${hex(R)}" fill="#2f7cb3"/><polygon points="${hex(R*0.77)}" fill="#5e9634"/><polygon points="${hex(R*0.54)}" fill="#d7892a"/><polygon points="${hex(R*0.33)}" fill="#fff4d6"/>${spokes}<polygon points="${hex(R*0.33)}" fill="#fff4d6"/>${lab}
   <text x="250" y="252" class="logo">SQUATTER</text><text x="250" y="270" class="sub">tap any square for its rules</text></svg>`;
 }
@@ -888,6 +901,7 @@ function renderBoard(){
   $('#main').innerHTML=`<div id="bwrap"><div id="board"><div class="mid">${centreSVG()}</div>${cells}${toks}</div></div><div class="card" id="ctl" style="margin-top:10px"></div>`;
   placeTokens();setView(fitScale(),0,0,true);
   $('#board').querySelectorAll('.cell').forEach(el=>el.onclick=()=>{if(!busy)B[+el.dataset.i].go()});
+  $('#board').querySelectorAll('[data-peek]').forEach(el=>el.onclick=()=>{if(!busy)mPeek(+el.dataset.peek)});
   drawControls();
 }
 const FACES='⚀⚁⚂⚃⚄⚅';
