@@ -393,7 +393,8 @@ const TUCKER=[
 ];
 const TK=id=>TUCKER.find(c=>c.id===id);
 function drawTucker(){
-  if(!S.tDeck||!S.tDeck.length){const held=new Set();S.players.forEach(q=>['highstock','footrot','fleece','shed','insure','ffe','blowfly'].forEach(k=>{if(q[k])held.add(k)}));S.tDeck=shuffle(TUCKER.map(c=>c.id).filter(id=>!held.has(id)))}
+  if(!S.tDeck){S.tDeck=shuffle(TUCKER.map(c=>c.id).filter(id=>id!=='ffe'));S.tDeck.unshift('ffe')}
+  if(!S.tDeck.length){const held=new Set();S.players.forEach(q=>['highstock','footrot','fleece','shed','insure','ffe','blowfly'].forEach(k=>{if(q[k])held.add(k)}));S.tDeck=shuffle(TUCKER.map(c=>c.id).filter(id=>!held.has(id)))}
   const id=S.tDeck.shift();const c=TK(id);if(!c.hold)S.tDeck.push(id);return c;
 }
 function returnTucker(id,top){S.tDeck=S.tDeck||[];if(S.tDeck.includes(id))return;if(top)S.tDeck.unshift(id);else S.tDeck.push(id)}
