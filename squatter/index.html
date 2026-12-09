@@ -227,6 +227,7 @@ function render(){
   $('#app').innerHTML=`
   <header>
     <div class="top"><h1>🐑 Squatter <span>${ON?'Online · '+ON.code:'Assistant'}</span></h1>
+      ${!ON&&onlineOK?'<button class="iconbtn" id="online">🌐 Online</button>':''}
       <button class="iconbtn" id="undo" ${undoStack.length&&(!ON||ON.myV===ON.v)?'':'disabled'}>↶ Undo</button></div>
     <div class="chips">${S.players.map((q,i)=>`<button class="chip ${i===S.active?'on':''}" data-i="${i}">${ON&&i===S.active?'🎲 ':''}${esc(q.name)}${ON&&i===meIdx()?' (you)':''}</button>`).join('')}</div>
     <div class="status"><span>💰 <b>${money(p.cash)}</b></span><span>🐑 <b>${pens(p)}</b> pens (${(pens(p)*200).toLocaleString()} sheep)</span><span>🐏 <b>${rc(p)}</b> stud</span>${tags}</div>
@@ -240,6 +241,7 @@ function render(){
     <button data-t="rules" class="${tab==='rules'?'on':''}"><span class="ic">📖</span>Rules</button>
   </nav>`;
   $('#undo').onclick=undo;
+  if($('#online'))$('#online').onclick=()=>openModal('Play online',`<div class="rule">Everyone plays on their own phone. <b>Host</b> to get a code and link to send the others, or <b>Join</b> if someone has sent you one.<br><br>Your one-phone game stays saved here.</div><button class="btn" id="oh">Host a game</button><button class="btn alt" id="oj">Join a game</button>`,b=>{b.querySelector('#oh').onclick=mHost;b.querySelector('#oj').onclick=()=>mJoin('')});
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(busy||ON)return;if(S.active!==+c.dataset.i)S.moved=false;S.active=+c.dataset.i;save();render()});
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.t;render();window.scrollTo(0,0)});
   ({board:renderBoard,actions:renderActions,spaces:renderSpaces,station:renderStation,rules:renderRules})[tab]();
