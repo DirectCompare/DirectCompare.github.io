@@ -21,6 +21,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
 label.chk{display:flex;gap:8px;align-items:center;color:var(--ink)}
 label.chk input{width:20px;height:20px}
+label.kid{margin:0;flex:none;font-size:18px;gap:4px;white-space:nowrap}
 .row{display:flex;align-items:center;gap:8px}.grow{flex:1}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .muted{color:var(--muted);font-size:13px}
@@ -108,13 +109,16 @@ function spaceName(i){const sp=space(i);if(sp.t==='again')return'🎲 Roll again
 
 /* ---------- questions ---------- */
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function makeDecks(level){return BANK.map(list=>shuffle(list.map((q,i)=>i).filter(i=>level!=='family'||list[i][5])))}
-function drawQ(s,cat){if(s.dp[cat]>=s.decks[cat].length){shuffle(s.decks[cat]);s.dp[cat]=0}
-  const qi=s.decks[cat][s.dp[cat]++],row=BANK[cat][qi],opts=shuffle(row.slice(1,5));return{cat,qi,opts,ans:opts.indexOf(row[1])}}
+// Children get the easy questions. When anyone is a child, adults get only the harder ones, so nobody hears a question twice.
+function makeDecks(players,level){const anyKid=players.some(p=>p.kid),all=level==='family';
+  const pick=f=>BANK.map(list=>shuffle(list.map((q,i)=>i).filter(i=>f(list[i]))));
+  return{decks:pick(r=>all?r[5]:anyKid?!r[5]:true),kdecks:anyKid?pick(r=>r[5]):null}}
+function drawQ(s,cat,kid){const k=kid&&s.kdecks,D=k?s.kdecks:s.decks,P=k?s.kdp:s.dp;if(P[cat]>=D[cat].length){shuffle(D[cat]);P[cat]=0}
+  const qi=D[cat][P[cat]++],row=BANK[cat][qi],opts=shuffle(row.slice(1,5));return{cat,qi,opts,ans:opts.indexOf(row[1]),kid:k?1:0}}
 
 /* ---------- state ---------- */
-function newPlayer(name,ai){return{name,ai:ai||0,pos:0,badges:[0,0,0,0,0,0],right:0,asked:0}}
-function newState(mode,players,level){return{mode,level:level==='family'?'family':'std',players,turn:0,phase:'roll',roll:0,decks:makeDecks(level),dp:[0,0,0,0,0,0],q:null,fin:null,mv:null,last:null,seq:0,log:['Game on! Collect all six ★ badges, then beat the Know-It-All challenge.'],winner:-1}}
+function newPlayer(name,ai,kid){return{name,ai:ai||0,kid:kid?1:0,pos:0,badges:[0,0,0,0,0,0],right:0,asked:0}}
+function newState(mode,players,level){return{mode,level:level==='family'?'family':'std',players,turn:0,phase:'roll',roll:0,...makeDecks(players,level),dp:[0,0,0,0,0,0],kdp:[0,0,0,0,0,0],q:null,fin:null,mv:null,last:null,seq:0,log:['Game on! Collect all six ★ badges, then beat the Know-It-All challenge.'],winner:-1}}
 function nBadges(p){return p.badges.reduce((a,b)=>a+b,0)}
 function addLog(s,t){s.log.unshift(t);s.log.length=Math.min(s.log.length,30)}
 function nextTurn(s){s.turn=(s.turn+1)%s.players.length;s.phase='roll';s.q=null;s.fin=null;s.roll=0}
@@ -138,7 +142,7 @@ async function act(fn){
 }
 function rollDie(){act(s=>{
   if(s.phase!=='roll'||!myTurn(s))return false;const p=s.players[s.turn];
-  if(nBadges(p)===6){s.fin={cats:shuffle([0,1,2,3,4,5]).slice(0,FINAL_N),n:0};s.q=drawQ(s,s.fin.cats[0]);s.q.final=1;s.phase='final';
+  if(nBadges(p)===6){s.fin={cats:shuffle([0,1,2,3,4,5]).slice(0,FINAL_N),n:0};s.q=drawQ(s,s.fin.cats[0],p.kid);s.q.final=1;s.phase='final';
     addLog(s,`🏆 ${p.name} takes on the Know-It-All challenge!`);return}
   s.roll=1+Math.floor(Math.random()*6);s.phase='move';addLog(s,`${p.name} rolled ${s.roll}`);
 })}
@@ -148,7 +152,7 @@ function moveTo(t){act(s=>{
   s.mv={seq:(s.mv?s.mv.seq:0)+1,by:s.turn,from,dir,steps:s.roll};
   const sp=space(t);
   if(sp.t==='again'){s.phase='roll';s.roll=0;addLog(s,`${p.name} landed on Roll again 🎲`);return}
-  s.q=drawQ(s,sp.c);s.q.badge=sp.t==='badge'&&!p.badges[sp.c]?1:0;s.phase='question';
+  s.q=drawQ(s,sp.c,p.kid);s.q.badge=sp.t==='badge'&&!p.badges[sp.c]?1:0;s.phase='question';
 })}
 function answer(k){act(s=>{
   if(!(s.phase==='question'||s.phase==='final')||!myTurn(s)||!s.q)return false;
@@ -156,14 +160,14 @@ function answer(k){act(s=>{
   const L={seq:++s.seq,kind:'ans',by:s.turn,cat:q.cat,qi:q.qi,opts:q.opts,ans:q.ans,picked:k,ok,badge:0,final:q.final?s.fin.n+1:0,win:0};s.last=L;
   if(q.final){
     if(ok){s.fin.n++;if(s.fin.n>=FINAL_N){L.win=1;s.phase='over';s.winner=s.turn;s.q=null;addLog(s,`🏆 ${p.name} is the Know-It-All!`);return}
-      s.q=drawQ(s,s.fin.cats[s.fin.n]);s.q.final=1;addLog(s,`${p.name} — challenge ${s.fin.n}/${FINAL_N} ✔`);return}
+      s.q=drawQ(s,s.fin.cats[s.fin.n],p.kid);s.q.final=1;addLog(s,`${p.name} — challenge ${s.fin.n}/${FINAL_N} ✔`);return}
     addLog(s,`${p.name} missed the challenge (${c[0]}) — try again next turn`);nextTurn(s);return}
   if(ok){if(q.badge){p.badges[q.cat]=1;L.badge=1;addLog(s,`★ ${p.name} won the ${c[0]} badge!`)}else addLog(s,`✔ ${p.name} got ${c[0]} right — roll again`);
     s.phase='roll';s.q=null;s.roll=0}
   else{addLog(s,`✘ ${p.name} missed ${/^[AEIOU]/.test(c[0])?"an":"a"} ${c[0]} question`);nextTurn(s)}
 })}
 function skipTurn(){act(s=>{if(s.phase==='over')return false;addLog(s,`⏭ ${s.players[s.turn].name}'s turn was skipped`);nextTurn(s)})}
-function rematch(){act(s=>{const keep=s.players.map(p=>newPlayer(p.name,p.ai));const n=newState(s.mode,keep,s.level);
+function rematch(){act(s=>{const keep=s.players.map(p=>newPlayer(p.name,p.ai,p.kid));const n=newState(s.mode,keep,s.level);
   n.mv={seq:(s.mv?s.mv.seq:0)+1,by:0,from:0,dir:1,steps:0};n.seq=s.seq+1;n.turn=(s.winner>=0?s.winner+1:0)%keep.length;
   Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n)})}
 
@@ -185,9 +189,10 @@ function reveal(l){return new Promise(res=>{
     l.badge?`<div class="verdict" style="color:${c[2]}">★ ${c[0]} badge won!</div>`:
     l.final?(l.ok?`<div class="muted">Challenge ${l.final}/${FINAL_N} done</div>`:`<div class="muted">Challenge over — try again next turn</div>`):
     (l.ok?`<div class="muted">${who} roll${mine?'':'s'} again</div>`:'');
-  const ov=$('#ov');ov.innerHTML=`<div class="box">${qCard(l.cat,row[0],l.opts,{ans:l.ans,picked:l.picked,final:l.final})}<div class="card" style="text-align:center"><div class="verdict" style="color:${l.ok?'var(--ok)':'var(--bad)'}">${head}</div>${extra}<div class="muted" style="margin-top:6px">Tap to continue</div></div></div>`;
-  ov.classList.add('on');let done=false;const close=()=>{if(done)return;done=true;ov.classList.remove('on');OV=false;res()};
-  ov.onclick=close;setTimeout(close,l.win?6000:l.ok?2600:3400)})}
+  const ov=$('#ov');ov.innerHTML=`<div class="box">${qCard(l.cat,row[0],l.opts,{ans:l.ans,picked:l.picked,final:l.final})}<div class="card" style="text-align:center"><div class="verdict" style="color:${l.ok?'var(--ok)':'var(--bad)'}">${head}</div>${extra}<div class="row" style="justify-content:center;gap:14px;margin-top:6px"><span class="muted">Tap to continue</span><button class="iconbtn" id="rep">🚩 Report question</button></div></div></div>`;
+  ov.classList.add('on');let done=false;const close=()=>{if(done)return;done=true;clearTimeout(tm);ov.classList.remove('on');OV=false;res()};
+  ov.onclick=close;const tm=setTimeout(close,l.win?6000:l.ok?2600:3400);
+  $('#rep').onclick=e=>{e.stopPropagation();clearTimeout(tm);ov.onclick=null;reportForm(l,close)}})}
 function afterFx(){
   if(!S||VIEW!=='game')return;
   if(S.mode==='local'&&S.phase!=='over'&&S.turn!==coverTurn){coverTurn=S.turn;showCover(S.turn)}
@@ -216,7 +221,7 @@ function loadLocal(){try{const s=JSON.parse(localStorage.getItem(LS));return s&&
 /* ---------- rendering ---------- */
 function pips(p,big){return `<span class="pips">${CATS.map((c,i)=>`<span class="pip${big?' big':''}" title="${c[0]}" style="${p.badges[i]?`background:${c[2]};border-color:#fff`:`border-color:${c[2]}`}"></span>`).join('')}</span>`}
 function qCard(cat,text,opts,o){o=o||{};const c=CATS[cat],rev=o.ans!=null&&o.picked!=null;
-  return `<div class="q"><div class="qh" style="background:${c[2]}"><span>${c[1]} ${c[0]}</span><span>${o.final?`🏆 Challenge ${o.final}/${FINAL_N}`:o.badge?'★ Badge question':''}</span></div>
+  return `<div class="q"><div class="qh" style="background:${c[2]}"><span>${c[1]} ${c[0]}</span><span>${o.kid?'🧒 ':''}${o.final?`🏆 Challenge ${o.final}/${FINAL_N}`:o.badge?'★ Badge question':''}</span></div>
   <div class="qt">${esc(text)}</div><div class="opts">${opts.map((t,k)=>{let cls='';if(rev){cls=k===o.ans?'right':k===o.picked?'wrong':'dim'}
     return `<button class="opt ${cls}" data-a="${k}" ${o.live?'':'disabled'}><b>${'ABCD'[k]}</b><span>${esc(t)}</span></button>`}).join('')}</div>
   ${o.note?`<div class="muted" style="padding:0 12px 12px">${o.note}</div>`:''}</div>`}
@@ -250,17 +255,17 @@ function actionHTML(){
     if(!mine)return `<div class="card" style="text-align:center"><b>${name}</b> rolled ${s.roll} and is choosing which way…</div>`;
     return `<div class="card"><b>You rolled ${s.roll}.</b> Which way?<div class="muted">Tap a glowing space, or:</div>${tg.map(t=>{const fw=t===(p.pos+s.roll)%RING;return `<button class="btn alt" data-t="${t}">${tg.length>1?(fw?'↻ Clockwise':'↺ Anticlockwise'):'Go'} → ${spaceName(t)}</button>`}).join('')}</div>`}
   if(s.phase==='question'||s.phase==='final'){const q=s.q,row=BANK[q.cat][q.qi];
-    return qCard(q.cat,row[0],q.opts,{live:mine,final:q.final?s.fin.n+1:0,badge:q.badge,note:mine?'':`${name} is answering — play along!`})}
+    return qCard(q.cat,row[0],q.opts,{live:mine,kid:q.kid,final:q.final?s.fin.n+1:0,badge:q.badge,note:mine?'':`${name} is answering — play along!`})}
   return ''}
 function playersHTML(){const s=S;return `<div class="card">${s.players.map((p,k)=>`<div class="pl ${k===s.turn&&s.phase!=='over'?'on':''}"><span class="dot" style="background:${TOK[k]}"></span>
-  <div class="grow"><b>${esc(p.name)}</b>${p.ai?` <span class="tag">🤖 ${SKILL[p.ai][0]}</span>`:''}${s.mode==='online'&&k===ON.idx?' <span class="tag">you</span>':''}<div class="muted">${p.right}/${p.asked} right</div></div>${pips(p)}</div>`).join('')}</div>`}
+  <div class="grow"><b>${esc(p.name)}</b>${p.ai?` <span class="tag">🤖 ${SKILL[p.ai][0]}</span>`:''}${p.kid?' <span class="tag">🧒 child</span>':''}${s.mode==='online'&&k===ON.idx?' <span class="tag">you</span>':''}<div class="muted">${p.right}/${p.asked} right</div></div>${pips(p)}</div>`).join('')}</div>`}
 function renderGame(){
   const s=S,online=s.mode==='online';
   const skip=online&&ON.host&&s.phase!=='over'&&s.turn!==ON.idx;
   $('#app').innerHTML=`<main><div class="top"><span class="grow">Know-It-All</span>${s.level==='family'?'<span class="tag">Family</span>':''}${online?`<span class="tag">${ON.code}</span>`:''}<button class="iconbtn" id="quit">${online?'Leave':'Menu'}</button></div>
   <div class="board" id="board">${boardHTML()}</div><div style="height:10px"></div>${actionHTML()}${playersHTML()}
   ${skip?`<div class="card"><div class="row"><div class="grow muted">Is ${esc(s.players[s.turn].name)} stuck or gone?</div><button class="btn small alt" id="skip">Skip their turn</button></div></div>`:''}
-  <div class="card feed">${s.log.slice(0,8).map(l=>`<div>${esc(l)}</div>`).join('')}</div>
+  <div class="card feed">${s.log.slice(0,8).map(l=>`<div>${esc(l)}</div>`).join('')}${s.last&&s.last.kind==='ans'?`<div style="text-align:right"><button class="iconbtn" id="replast">🚩 Report the last question</button></div>`:''}</div>
   <div class="legend">${CATS.map(c=>`<span style="background:${c[2]}">${c[1]} ${c[0]}</span>`).join('')}<span style="background:#3a4265">🎲 Roll again</span></div>
   <p class="muted" style="text-align:center">Land on a ★ space and answer right to win that badge. Any right answer lets you roll again.</p></main>`;
   bindBoard();
@@ -270,6 +275,7 @@ function renderGame(){
   const q=$('#quit');q.onclick=()=>{if(online){if(confirmTap(q,'Leave game?'))leaveOnline()}else{VIEW='home';render()}};
   const a=$('#again');if(a)a.onclick=rematch;
   const m=$('#menu2');if(m)m.onclick=()=>{if(online)leaveOnline();else{S=null;try{localStorage.removeItem(LS)}catch(e){}VIEW='home';render()}};
+  const rl=$('#replast');if(rl)rl.onclick=()=>{const ov=$('#ov');ov.classList.add('on');OV=true;reportForm(s.last,()=>{ov.classList.remove('on');OV=false})};
   const sk=$('#skip');if(sk)sk.onclick=()=>{if(confirmTap(sk,'Sure?'))skipTurn()};
 }
 function confirmTap(b,msg){if(b.dataset.c)return true;const old=b.textContent;b.dataset.c=1;b.textContent=msg+' Tap again';setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent=old}},3000);return false}
@@ -280,38 +286,53 @@ function render(){
   renderHome()}
 
 /* ---------- home ---------- */
-let HOME={ai:2,skill:2,level:'std',names:['','']};
+let HOME={ai:2,skill:2,kid:false,names:['',''],kids:[false,false]};
 function renderHome(){
   const saved=S&&S.mode!=='online'&&S.phase!=='over'?S:null;
-  const lvl=id=>`<label>Questions</label><select id="${id}"><option value="std">Standard — Aussie mix</option><option value="family" ${HOME.level==='family'?'selected':''}>Family — easier, kid-friendly</option></select>`;
   $('#app').innerHTML=`<main><h1>Know-It-All</h1><p class="sub">The Aussie quiz board game. Win six badges, then prove you know it all.</p>
   ${saved?`<div class="card"><b>Game in progress</b><div class="muted">${saved.players.map(p=>esc(p.name)+' '+nBadges(p)+'★').join(' · ')}</div><button class="btn" id="resume">Resume</button></div>`:''}
   <div class="card"><b>🤖 Play the computer</b><label>Your name</label><input id="sn" maxlength="16" placeholder="You">
   <div class="two"><div><label>Computer players</label><div class="stepper"><button id="aim">−</button><span id="ain">${HOME.ai}</span><button id="aip">+</button></div></div>
   <div><label>How smart</label><select id="sk">${[1,2,3].map(k=>`<option value="${k}" ${HOME.skill===k?'selected':''}>${SKILL[k][0]}</option>`).join('')}</select></div></div>
-  ${lvl('lv1')}<button class="btn" id="solo">Start</button></div>
-  <div class="card"><b>📱 Pass the phone (2–6)</b><div id="names">${HOME.names.map((n,i)=>`<div class="row" style="margin-top:6px"><span class="dot" style="background:${TOK[i]}"></span><input data-n="${i}" maxlength="16" placeholder="Player ${i+1}" value="${esc(n)}">${HOME.names.length>2?`<button class="iconbtn" data-x="${i}">✕</button>`:''}</div>`).join('')}</div>
-  ${HOME.names.length<6?`<button class="btn alt" id="addp">+ Add player</button>`:''}${lvl('lv2')}<button class="btn" id="local">Start</button></div>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="skid" ${HOME.kid?'checked':''}> 🧒 I'm a child — give me easier questions</label><button class="btn" id="solo">Start</button></div>
+  <div class="card"><b>📱 Pass the phone (2–6)</b><div id="names">${HOME.names.map((n,i)=>`<div class="row" style="margin-top:6px"><span class="dot" style="background:${TOK[i]}"></span><input data-n="${i}" maxlength="16" placeholder="Player ${i+1}" value="${esc(n)}"><label class="chk kid" title="This player is a child — easier questions"><input type="checkbox" data-k="${i}" ${HOME.kids[i]?'checked':''}>🧒</label>${HOME.names.length>2?`<button class="iconbtn" data-x="${i}">✕</button>`:''}</div>`).join('')}</div>
+  <div class="muted" style="margin-top:6px">Tick 🧒 for a child — they get easier questions, everyone else gets the full set.</div>${HOME.names.length<6?`<button class="btn alt" id="addp">+ Add player</button>`:''}<button class="btn" id="local">Start</button></div>
   ${onlineOK?`<div class="card"><b>🌐 Play online (2–6)</b><div class="muted">Each on your own phone.${API?' The first game of the day can take up to a minute to connect.':''}</div><div class="row"><button class="btn" id="host" style="flex:1">Host</button><button class="btn alt" id="join" style="flex:1">Join</button></div></div>`:''}
   <div class="card muted"><b style="color:var(--ink)">How to play</b><br>Roll, then pick which way round to go. Answer the question for the colour you land on. A right answer lets you roll again; on a ★ space it also wins that badge. With all six badges, take the Know-It-All challenge: ${FINAL_N} right in a row from random categories wins. Miss one and try again next turn.</div></main>`;
-  const keepNames=()=>document.querySelectorAll('[data-n]').forEach(x=>HOME.names[+x.dataset.n]=x.value);
+  const keepNames=()=>{document.querySelectorAll('[data-n]').forEach(x=>HOME.names[+x.dataset.n]=x.value);document.querySelectorAll('[data-k]').forEach(x=>HOME.kids[+x.dataset.k]=x.checked)};
   if($('#resume'))$('#resume').onclick=()=>{VIEW='game';coverTurn=-1;seenMv=S.mv?S.mv.seq:0;seenLast=S.last?S.last.seq:0;render();afterFx()};
   $('#aim').onclick=()=>{HOME.ai=Math.max(1,HOME.ai-1);$('#ain').textContent=HOME.ai};$('#aip').onclick=()=>{HOME.ai=Math.min(5,HOME.ai+1);$('#ain').textContent=HOME.ai};
-  $('#sk').onchange=e=>HOME.skill=+e.target.value;['lv1','lv2'].forEach(id=>$('#'+id).onchange=e=>HOME.level=e.target.value);
-  $('#solo').onclick=()=>{const ps=[newPlayer($('#sn').value.trim()||'You')];for(let i=0;i<HOME.ai;i++)ps.push(newPlayer(AI_NAMES[i]+' 🤖',HOME.skill));start('solo',ps,$('#lv1').value)};
-  if($('#addp'))$('#addp').onclick=()=>{keepNames();HOME.names.push('');renderHome()};
-  document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{keepNames();HOME.names.splice(+b.dataset.x,1);renderHome()});
-  $('#local').onclick=()=>{keepNames();start('local',HOME.names.map((n,i)=>newPlayer(n.trim()||'Player '+(i+1))),$('#lv2').value)};
+  $('#sk').onchange=e=>HOME.skill=+e.target.value;$('#skid').onchange=e=>HOME.kid=e.target.checked;
+  $('#solo').onclick=()=>{const ps=[newPlayer($('#sn').value.trim()||'You',0,$('#skid').checked)];for(let i=0;i<HOME.ai;i++)ps.push(newPlayer(AI_NAMES[i]+' 🤖',HOME.skill));start('solo',ps,'std')};
+  if($('#addp'))$('#addp').onclick=()=>{keepNames();HOME.names.push('');HOME.kids.push(false);renderHome()};
+  document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{keepNames();HOME.names.splice(+b.dataset.x,1);HOME.kids.splice(+b.dataset.x,1);renderHome()});
+  $('#local').onclick=()=>{keepNames();start('local',HOME.names.map((n,i)=>newPlayer(n.trim()||'Player '+(i+1),0,HOME.kids[i])),'std')};
   if($('#host'))$('#host').onclick=hostScreen;if($('#join'))$('#join').onclick=()=>joinScreen('');
 }
 function start(mode,ps,level){S=newState(mode,ps,level);seenMv=0;seenLast=0;coverTurn=mode==='local'?-1:0;VIEW='game';saveLocal();render();afterFx()}
+/* ---------- reporting a dodgy question ---------- */
+function reportForm(l,done){
+  const row=BANK[l.cat][l.qi],ov=$('#ov'),key='kia.rep.'+l.cat+'.'+l.qi;
+  let already=false;try{already=!!localStorage.getItem(key)}catch(e){}
+  const reasons=['The answer is wrong','It\'s out of date','Confusing or badly worded','Another option is also right','Too hard for a child','Something else'];
+  ov.innerHTML=`<div class="box"><div class="card"><b>🚩 Report this question</b><div class="muted" style="margin:6px 0">${esc(CATS[l.cat][0])}: ${esc(row[0])}<br>Our answer: <b style="color:var(--ink)">${esc(row[1])}</b></div>
+    ${already?'<div class="muted">You\'ve already reported this one — thanks.</div>':`${reasons.map((r,i)=>`<label class="chk"><input type="radio" name="why" value="${esc(r)}" ${i?'':'checked'}> ${esc(r)}</label>`).join('')}
+    <label>What's wrong? (optional)</label><input id="rnote" maxlength="300" placeholder="e.g. it's actually 33 wins, not 25">
+    <div class="err" id="rerr"></div><button class="btn" id="rsend">Send report</button>`}<button class="btn alt" id="rcx">${already?'Close':'Cancel'}</button></div></div>`;
+  $('#rcx').onclick=()=>done();
+  const sb=$('#rsend');if(sb)sb.onclick=async()=>{sb.disabled=true;
+    const me=S&&S.players[meIdx()];
+    const r=await api('/api/report',{game:'trivia',cat:CATS[l.cat][0],q:row[0],answer:row[1],options:row.slice(1,5),reason:(document.querySelector('[name=why]:checked')||{}).value,note:$('#rnote').value.trim(),name:me?me.name:''});
+    if(!r.ok){sb.disabled=false;$('#rerr').textContent=r.error||'Couldn\'t send — check your connection';return}
+    try{localStorage.setItem(key,'1')}catch(e){}toast('Thanks — reported');done()};
+}
 function spinDie(){dieSpin=1;clearTimeout(spinDie.t);spinDie.t=setTimeout(()=>dieSpin=0,700)}
 
 /* ===== ONLINE ===== */
 async function api(path,data){try{const r=await fetch(API+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});let j={};try{j=await r.json()}catch(e){}j.ok=r.ok;j.status=r.status;return j}catch(e){return{ok:false,status:0,error:'No connection'}}}
 function saveSess(){try{localStorage.setItem(SESS,JSON.stringify({code:ON.code,pid:ON.pid,name:ON.name}))}catch(e){}}
 function cacheRoom(){if(!ON||!ROOM)return;try{localStorage.setItem(LS+'.room.'+ON.code,JSON.stringify({game:'trivia',started:ROOM.started,lobby:ROOM.lobby,state:S,v:ON.v}))}catch(e){}}
-function goOnline(s){ON={code:s.code,pid:s.pid,name:s.name,v:0,idx:-1,host:false,level:s.level||'std'};S=null;ROOM=null;VIEW='game';saveSess();try{history.replaceState(null,'',location.pathname)}catch(e){}connect();render()}
+function goOnline(s){ON={code:s.code,pid:s.pid,name:s.name,v:0,idx:-1,host:false};S=null;ROOM=null;VIEW='game';saveSess();try{history.replaceState(null,'',location.pathname)}catch(e){}connect();render()}
 function connect(){if(es)es.close();es=new EventSource(API+'/api/events?code='+ON.code);es.onmessage=e=>{try{applyRoom(JSON.parse(e.data))}catch(x){console.error(x)}};es.addEventListener('gone',()=>{es.close();es=null;recover()})}
 async function recover(){let cache=null;try{cache=JSON.parse(localStorage.getItem(LS+'.room.'+ON.code))}catch(e){}
   if(cache){const r=await api('/api/restore',{code:ON.code,name:ON.name,room:cache});if(r.ok){ON.pid=r.pid;saveSess();connect();toast('Game restored');return}
@@ -331,43 +352,43 @@ function renderLobby(){
   const link=location.origin+location.pathname+'?join='+ROOM.code,n=ROOM.lobby.length;
   $('#app').innerHTML=`<main><h1>Know-It-All</h1>
   <div class="card" style="text-align:center"><div class="muted">Game code</div><div class="code">${ROOM.code}</div><div class="muted">Friends open this page, tap Join and enter the code — or send them the link:</div><div style="word-break:break-all;font-size:14px;margin:8px 0">${esc(link)}</div><button class="btn alt" id="copy">Copy link</button></div>
-  <div class="card"><b>Players (${n}/6)</b>${ROOM.lobby.map((p,i)=>`<div class="pad"><span class="dot" style="background:${TOK[i]}"></span><div class="grow"><b>${esc(p.name)}</b>${p.name===ROOM.host?' ⭐ host':''}${p.name.toLowerCase()===ON.name.toLowerCase()?' (you)':''}</div></div>`).join('')}
+  <div class="card"><b>Players (${n}/6)</b>${ROOM.lobby.map((p,i)=>`<div class="pad"><span class="dot" style="background:${TOK[i]}"></span><div class="grow"><b>${esc(p.name)}</b>${p.name===ROOM.host?' ⭐ host':''}${p.name.toLowerCase()===ON.name.toLowerCase()?' (you)':''}</div>${ON.host?`<label class="chk kid"><input type="checkbox" data-kid="${esc(p.name)}" ${p.kid?'checked':''}>🧒 child</label>`:p.kid?'<span class="tag">🧒 child</span>':''}</div>`).join('')}
+  ${ON.host?'<div class="muted">Tick 🧒 for a child — they get easier questions.</div>':''}
   <div class="muted">${ROOM.listed?'Listed in open games':'Private — code only'}</div></div>
-  ${(ROOM.pending||[]).length?`<div class="card"><b>Asking to join</b>${ROOM.pending.map(r=>`<div class="pad"><div class="grow"><b>${esc(r.name)}</b></div>${ON.host?`<button class="btn small" data-acc="${r.rid}">Accept</button> <button class="btn small alt" data-rej="${r.rid}">Reject</button>`:''}</div>`).join('')}</div>`:''}
-  ${ON.host?`<div class="card"><label style="margin-top:0">Questions</label><select id="lvl"><option value="std">Standard — Aussie mix</option><option value="family" ${ON.level==='family'?'selected':''}>Family — easier, kid-friendly</option></select>
-    <button class="btn" id="start" ${n<2?'disabled':''}>${n<2?'Waiting for players…':`Start with ${n} players`}</button></div>`:`<div class="card" style="text-align:center">Waiting for ${esc(ROOM.host)} to start…</div>`}
+  ${(ROOM.pending||[]).length?`<div class="card"><b>Asking to join</b>${ROOM.pending.map(r=>`<div class="pad"><div class="grow"><b>${esc(r.name)}</b>${r.kid?' <span class="tag">🧒 child</span>':''}</div>${ON.host?`<button class="btn small" data-acc="${r.rid}">Accept</button> <button class="btn small alt" data-rej="${r.rid}">Reject</button>`:''}</div>`).join('')}</div>`:''}
+  ${ON.host?`<div class="card"><button class="btn" style="margin-top:0" id="start" ${n<2?'disabled':''}>${n<2?'Waiting for players…':`Start with ${n} players`}</button></div>`:`<div class="card" style="text-align:center">Waiting for ${esc(ROOM.host)} to start…</div>`}
   <button class="btn alt" id="leave">Leave</button></main>`;
   $('#copy').onclick=()=>{try{navigator.clipboard.writeText(link).then(()=>toast('Link copied'),()=>toast('Copy it from the screen'))}catch(e){}};
   $('#leave').onclick=async()=>{await api('/api/leave',{code:ON.code,pid:ON.pid});leaveOnline()};
   document.querySelectorAll('[data-acc],[data-rej]').forEach(x=>x.onclick=async()=>{x.disabled=true;await api('/api/decide',{code:ON.code,pid:ON.pid,rid:x.dataset.acc||x.dataset.rej,accept:!!x.dataset.acc})});
-  const lv=$('#lvl');if(lv)lv.onchange=()=>ON.level=lv.value;
-  const st=$('#start');if(st)st.onclick=async()=>{st.disabled=true;const state=newState('online',ROOM.lobby.map(l=>newPlayer(l.name)),ON.level);
+  document.querySelectorAll('[data-kid]').forEach(x=>x.onchange=async()=>{x.disabled=true;const r=await api('/api/kid',{code:ON.code,pid:ON.pid,who:x.dataset.kid,kid:x.checked});if(!r.ok){toast(r.error||'Could not change');x.checked=!x.checked}x.disabled=false});
+  const st=$('#start');if(st)st.onclick=async()=>{st.disabled=true;const state=newState('online',ROOM.lobby.map(l=>newPlayer(l.name,0,l.kid)),'std');
     const r=await api('/api/start',{code:ON.code,pid:ON.pid,state});if(!r.ok){toast(r.error||'Could not start');st.disabled=false}};
 }
 function hostScreen(){
   $('#app').innerHTML=`<main><h1>Know-It-All</h1><div class="card"><b>Host an online game</b>
   <label>Your name</label><input id="nm" maxlength="16">
-  <label>Questions</label><select id="lvl"><option value="std">Standard — Aussie mix</option><option value="family" ${HOME.level==='family'?'selected':''}>Family — easier, kid-friendly</option></select>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="kid"> 🧒 I'm a child — give me easier questions</label>
   <label class="chk" style="margin-top:12px"><input type="checkbox" id="listed" checked> Show in the open games list (you accept or reject requests)</label>
   <div class="err" id="err"></div><button class="btn" id="go">Create game</button><button class="btn alt" id="bk">Back</button></div></main>`;
   $('#bk').onclick=render;
   $('#go').onclick=async()=>{const name=$('#nm').value.trim();if(!name)return $('#err').textContent='Enter your name';$('#go').disabled=true;
-    const r=await api('/api/create',{name,game:'trivia',listed:$('#listed').checked,cash:2000});if(!r.ok){$('#go').disabled=false;return $('#err').textContent=r.error||'Could not create'}r.level=$('#lvl').value;goOnline(r)};
+    const r=await api('/api/create',{name,game:'trivia',listed:$('#listed').checked,cash:2000,kid:$('#kid').checked});if(!r.ok){$('#go').disabled=false;return $('#err').textContent=r.error||'Could not create'}goOnline(r)};
 }
 function joinScreen(pre){
   $('#app').innerHTML=`<main><h1>Know-It-All</h1>
   <div class="card"><div class="row"><b class="grow">Open games</b><button class="btn small alt" id="ref">↻</button></div><div id="games" style="margin-top:8px" class="muted">Looking…</div></div>
   <div class="card"><b>Got a code?</b><label>Game code</label><input id="code" maxlength="4" style="text-transform:uppercase;letter-spacing:6px;font-size:22px;font-weight:800" value="${esc(pre)}">
-  <label>Your name</label><input id="nm" maxlength="16"><div class="muted">Rejoining? Use exactly the same name.</div>
+  <label>Your name</label><input id="nm" maxlength="16"><div class="muted">Rejoining? Use exactly the same name.</div><label class="chk" style="margin-top:10px"><input type="checkbox" id="kid"> 🧒 I'm a child — give me easier questions</label>
   <div class="err" id="err"></div><button class="btn" id="go">Join</button></div><button class="btn alt" id="bk">Back</button></main>`;
   $('#bk').onclick=render;
   async function list(){const r=await api('/api/games?game=trivia');const el=$('#games');if(!el)return;if(!r.ok){el.textContent='Couldn\'t reach the server — try ↻';return}
     el.innerHTML=r.games.length?r.games.map((g,k)=>`<div class="pad"><div class="grow"><b>${esc(g.host)}'s game</b><div class="muted">${g.players}/6 players · ${g.code}</div></div><button class="btn small" data-g="${k}">Ask to join</button></div>`).join(''):'No open games right now — host one!';
     el.querySelectorAll('[data-g]').forEach(x=>x.onclick=async()=>{const name=$('#nm').value.trim();if(!name){$('#err').textContent='Enter your name first (below)';$('#nm').focus();return}
-      const g=r.games[+x.dataset.g];const q=await api('/api/request',{code:g.code,name});if(!q.ok)return toast(q.error||'Could not ask');waitScreen(q,g.host)})}
+      const g=r.games[+x.dataset.g];const q=await api('/api/request',{code:g.code,name,kid:$('#kid').checked});if(!q.ok)return toast(q.error||'Could not ask');waitScreen(q,g.host)})}
   $('#ref').onclick=list;list();
   $('#go').onclick=async()=>{const code=$('#code').value.trim().toUpperCase(),name=$('#nm').value.trim();if(code.length!==4)return $('#err').textContent='Enter the 4-letter code';if(!name)return $('#err').textContent='Enter your name';
-    const r=await api('/api/join',{code,name});if(!r.ok)return $('#err').textContent=r.error||'Could not join';goOnline(r)};
+    const r=await api('/api/join',{code,name,kid:$('#kid').checked});if(!r.ok)return $('#err').textContent=r.error||'Could not join';goOnline(r)};
 }
 function waitScreen(rq,host){
   $('#app').innerHTML=`<main><h1>Know-It-All</h1><div class="card" style="text-align:center"><div class="big">⏳</div><p>Asked <b>${esc(host)}</b> to let you in as <b>${esc(rq.name)}</b>.</p><p class="muted">Keep this open — you'll go straight in when they accept.</p><button class="btn alt" id="cx">Cancel</button></div></main>`;
