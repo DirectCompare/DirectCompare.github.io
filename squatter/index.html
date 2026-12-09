@@ -146,6 +146,7 @@ const LS='squatterAssist.v1';
 const CAP={nat:3,imp:5,irr:6};
 const TNAME={nat:'Natural',imp:'Improved',irr:'Irrigated'};
 const MORT={nat:100,imp:250,irr:750};
+const NOCASH='Sell pens (Stock Sale or Emergency Sale) or mortgage a paddock first.';
 const IMPROVE_COST=500, IRRIGATE_COST=1500;
 const STATIONS=['Coorumbene','Wanbanalong','Emu Plains','Mt Mitchell','Warramboo','Coolibah Creek'];
 const ALL=['nat','imp','irr'];
@@ -239,7 +240,7 @@ function render(){
   if(ON&&!ROOM.started){renderLobby();return}
   if(!S){renderSetup();return}
   const p=P();
-  const tags=[p.drought?'<span class="tag d">DROUGHT</span>':'',p.bore?'<span class="tag b">BORE DRY</span>':'',p.hay?'<span class="tag h">HAYSTACK</span>':'',bonusCount(p)?`<span class="tag i">+${bonusCount(p)*20}% NEXT SALE</span>`:''].join(' ');
+  const tags=[p.cash<0?'<span class="tag d">IN DEBT — sell or mortgage</span>':'',p.drought?'<span class="tag d">DROUGHT</span>':'',p.bore?'<span class="tag b">BORE DRY</span>':'',p.hay?'<span class="tag h">HAYSTACK</span>':'',bonusCount(p)?`<span class="tag i">+${bonusCount(p)*20}% NEXT SALE</span>`:''].join(' ');
   $('#app').innerHTML=`
   <header>
     <div class="top"><h1>🐑 Squatter <span>${ON?'Online · '+ON.code:'Assistant'}</span></h1>
@@ -381,8 +382,8 @@ function mStockSale(){
         const n=int(q('#bAll').value);const cost=n*price;
         if(n>15)err='Max 15 pens per Stock Sale.';
         if(n>free(p,buyTypes))err=`Only room for ${free(p,buyTypes)} pens on pasture you're allowed to stock.`;
-        q('#res').innerHTML=resTable([[`${n} pens × ${money(price)}`,money(cost)]],'You pay the Bank',-cost)+(cost>p.cash?`<div class="err">That's more than your tracked cash (${money(p.cash)}).</div>`:'');
-        if(!err&&n>0&&price>0)pend={sell:false,n,cost};
+        q('#res').innerHTML=resTable([[`${n} pens × ${money(price)}`,money(cost)]],'You pay the Bank',-cost)+(price>0&&cost>p.cash?`<div class="err">Not enough cash — you have ${money(p.cash)}. ${NOCASH}</div>`:'');
+        if(!err&&n>0&&price>0&&cost<=p.cash)pend={sell:false,n,cost};
       }
       q('#err').textContent=err;q('#go').disabled=!pend;
     }
@@ -431,8 +432,8 @@ function mImprove(){
   const rows=p.paddocks.map((d,i)=>`
     <div class="pad"><div class="swatch ${d.t}"></div>
       <div class="grow"><b>Paddock ${i+1}</b> · ${TNAME[d.t]}<div class="muted">${d.pens}/${CAP[d.t]} pens${d.m?' · mortgaged':''}</div></div>
-      ${d.t==='nat'?`<button class="btn small" data-a="imp" data-i="${i}" ${p.drought?'disabled':''}>Improve $500</button>`:''}
-      ${d.t==='imp'?`<button class="btn small" data-a="irr" data-i="${i}" ${(p.drought||!allImp)?'disabled':''}>Irrigate $1,500</button>`:''}
+      ${d.t==='nat'?`<button class="btn small" data-a="imp" data-i="${i}" ${p.drought||p.cash<IMPROVE_COST?'disabled':''}>Improve $500</button>`:''}
+      ${d.t==='imp'?`<button class="btn small" data-a="irr" data-i="${i}" ${(p.drought||!allImp||p.cash<IRRIGATE_COST)?'disabled':''}>Irrigate $1,500</button>`:''}
       ${d.t==='irr'?'<span class="muted">Done ✓</span>':''}
     </div>`).join('');
   openModal('Improve / Irrigate',`
@@ -443,6 +444,7 @@ function mImprove(){
     <li>Upgrading doesn't add sheep — restock at a Stock Sale.</li></ul></div>
   ${p.drought?'<div class="warn">🌵 You\'re in drought — no improvements until it breaks.</div>':''}
   ${!allImp&&!p.drought?'<div class="warn">Irrigation unlocks once all five paddocks are Improved.</div>':''}
+  ${p.cash<IMPROVE_COST||(allImp&&p.cash<IRRIGATE_COST&&p.paddocks.some(d=>d.t==='imp'))?`<div class="warn">You have ${money(p.cash)} — not enough for the next upgrade. ${NOCASH}</div>`:''}
   <div class="card">${rows}</div>`,b=>{
     b.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const i=+x.dataset.i,a=x.dataset.a;const cost=a==='imp'?IMPROVE_COST:IRRIGATE_COST;
       commit(`${p.name} ${a==='imp'?'improved':'irrigated'} paddock ${i+1} (${money(cost)})`,()=>{p.paddocks[i].t=a;p.cash-=cost});mImprove();});
@@ -458,7 +460,7 @@ function mHay(){
     <li>Protects you in <b>Local Drought</b> (forced sale at market price instead of $200/pen) and <b>Bore Dries Up</b> ($500/pen instead of $300, then the haystack goes back to the Bank).</li>
     <li>Sell it back to the Bank any time for <b>$350</b>.</li></ul></div>
   <p class="flav">Hay in the shed is the cheapest drought insurance a grazier can buy.</p>
-  ${p.hay?`<div class="warn">You already have a haystack.</div><button class="btn alt" id="sell">Sell to Bank for $350</button>`:`<button class="btn" id="buy">Buy haystack for ${money(price)}</button>`}`,b=>{
+  ${p.hay?`<div class="warn">You already have a haystack.</div><button class="btn alt" id="sell">Sell to Bank for $350</button>`:`<button class="btn" id="buy" ${p.cash<price?'disabled':''}>Buy haystack for ${money(price)}</button>${p.cash<price?`<div class="err">Not enough cash — you have ${money(p.cash)}.</div>`:''}`}`,b=>{
     const s=b.querySelector('#sell'),y=b.querySelector('#buy');
     if(s)s.onclick=()=>commit(`${p.name} sold haystack ($350)`,()=>{p.hay=false;p.cash+=350});
     if(y)y.onclick=()=>commit(`${p.name} bought haystack (${money(price)})`,()=>{p.hay=true;p.cash-=price});
@@ -471,14 +473,14 @@ function mStud(ri){
   let top='';
   if(focus){const o=ownerOf(focus);
     if(o==null)top=`<div class="card"><b>${focus.n}</b> is still with the Bank — stud fee ${money(focus.fee)}.
-      <button class="btn" data-buy="${ri}">Buy for ${money(RAM_PRICE)}</button>
+      <button class="btn" data-buy="${ri}" ${p.cash<RAM_PRICE?'disabled':''}>Buy for ${money(RAM_PRICE)}</button>${p.cash<RAM_PRICE?`<div class="err">Not enough cash to buy — you have ${money(p.cash)}.</div>`:''}
       <label>Passed on it? Record the auction winner and bid</label>
       <div class="row"><select id="aw" class="grow">${S.players.map((q,i)=>`<option value="${i}">${esc(q.name)}</option>`).join('')}</select><input id="ab" type="number" inputmode="numeric" placeholder="Bid" style="width:40%"></div>
       <button class="btn alt" id="aucgo">Record auction</button></div>`;
     else if(o===me)top=`<div class="card"><b>${focus.n}</b> is yours — no fee to pay. 🐏</div>`;
     else top=`<div class="card"><b>${focus.n}</b> belongs to <b>${esc(S.players[o].name)}</b>.<button class="btn" id="fee">Pay ${esc(S.players[o].name)} the ${money(focus.fee)} stud fee</button></div>`;
   }
-  const list=RAMS.map((r,j)=>{const o=ownerOf(r);return `<div class="pad"><div class="grow"><b>${r.n}</b><div class="muted">Fee ${money(r.fee)} · ${o==null?'Bank':esc(S.players[o].name)}</div></div>${o==null?`<button class="btn small" data-buy="${j}">Buy ${money(RAM_PRICE)}</button>`:o===me?`<button class="btn small alt" data-sell="${j}">Sell ${money(RAM_SELL)}</button>`:''}</div>`}).join('');
+  const list=RAMS.map((r,j)=>{const o=ownerOf(r);return `<div class="pad"><div class="grow"><b>${r.n}</b><div class="muted">Fee ${money(r.fee)} · ${o==null?'Bank':esc(S.players[o].name)}</div></div>${o==null?`<button class="btn small" data-buy="${j}" ${p.cash<RAM_PRICE?'disabled':''}>Buy ${money(RAM_PRICE)}</button>`:o===me?`<button class="btn small alt" data-sell="${j}">Sell ${money(RAM_SELL)}</button>`:''}</div>`}).join('');
   openModal(focus?'Stud Ram':'Stud Rams',`
   <div class="rule"><ul>
     <li><b>With the Bank:</b> the first player to land may buy it for <b>${money(RAM_PRICE)}</b>. If they pass, the Bank auctions it — they may still bid.</li>
@@ -490,7 +492,7 @@ function mStud(ri){
     b.querySelectorAll('[data-buy]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.buy];commit(`${p.name} bought ${r.n} (${money(RAM_PRICE)})`,()=>{S.ramOwner[r.n]=me;p.cash-=RAM_PRICE})});
     b.querySelectorAll('[data-sell]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.sell];commit(`${p.name} sold ${r.n} (${money(RAM_SELL)})`,()=>{delete S.ramOwner[r.n];p.cash+=RAM_SELL})});
     if(q('#fee'))q('#fee').onclick=()=>{const o=S.players[ownerOf(focus)];commit(`${p.name} paid ${o.name} ${money(focus.fee)} stud fee (${focus.n})`,()=>{p.cash-=focus.fee;o.cash+=focus.fee})};
-    if(q('#aucgo'))q('#aucgo').onclick=()=>{const v=int(q('#ab').value);if(!v)return toast('Enter the winning bid');const w=+q('#aw').value;commit(`${S.players[w].name} won ${focus.n} at auction (${money(v)})`,()=>{S.ramOwner[focus.n]=w;S.players[w].cash-=v})};
+    if(q('#aucgo'))q('#aucgo').onclick=()=>{const v=int(q('#ab').value);if(!v)return toast('Enter the winning bid');const w=+q('#aw').value;if(S.players[w].cash<v)return toast(`${S.players[w].name} only has ${money(S.players[w].cash)}`);commit(`${S.players[w].name} won ${focus.n} at auction (${money(v)})`,()=>{S.ramOwner[focus.n]=w;S.players[w].cash-=v})};
   });
 }
 
@@ -652,7 +654,7 @@ function mDrench(){
   ${p.bonus.worm?'<div class="warn">You already hold a Worm Control icon.</div>':''}
   <div class="res">${resTable([[`Basic: ${n} pens × $10`,money(n*10)],[`Programme: ${n} pens × $20`,money(n*20)]],'You have',p.cash)}</div>
   <button class="btn alt" id="basic">Basic drench — pay ${money(n*10)}</button>
-  <button class="btn" id="wcp">Worm Control Programme — pay ${money(n*20)}</button>`,b=>{
+  <button class="btn" id="wcp" ${p.cash<n*20?'disabled':''}>Worm Control Programme — pay ${money(n*20)}</button>${p.cash<n*20?'<div class="hint">Not enough cash for the Programme — the basic drench is compulsory.</div>':''}`,b=>{
     b.querySelector('#basic').onclick=()=>commit(`${p.name} basic drench ${money(n*10)}`,()=>{p.cash-=n*10});
     b.querySelector('#wcp').onclick=()=>commit(`${p.name} Worm Control Programme ${money(n*20)}`,()=>{p.cash-=n*20;p.bonus.worm=true});
   });
@@ -700,7 +702,7 @@ function mMortgage(){
   const rows=p.paddocks.map((d,i)=>`
     <div class="pad"><div class="swatch ${d.t}"></div>
       <div class="grow"><b>Paddock ${i+1}</b> · ${TNAME[d.t]}<div class="muted">${d.m?`Mortgaged for ${money(d.m)}`:`Worth ${money(MORT[d.t])}`}</div></div>
-      ${d.m?`<button class="btn small" data-r="${i}">Redeem ${money(d.m*1.1)}</button>`:`<button class="btn small" data-m="${i}" ${ok?'':'disabled'}>Borrow ${money(MORT[d.t])}</button>`}
+      ${d.m?`<button class="btn small" data-r="${i}" ${p.cash<d.m*1.1?'disabled':''}>Redeem ${money(d.m*1.1)}</button>`:`<button class="btn small" data-m="${i}" ${ok?'':'disabled'}>Borrow ${money(MORT[d.t])}</button>`}
     </div>`).join('');
   openModal('Mortgage',`
   <div class="rule"><ul>
