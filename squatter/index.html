@@ -259,7 +259,7 @@ function render(){
   if(ON&&!ROOM.started){renderLobby();return}
   if(!S){renderSetup();return}
   const p=P();
-  const tags=[...heldCards(p).map(h=>`<span class="tag i" style="background:#7a5ea8">${h}</span>`),p.noRestock?'<span class="tag d">🔥 NO RESTOCK</span>':'',p.cash<0?'<span class="tag d">IN DEBT — sell or mortgage</span>':'',p.drought?'<span class="tag d">DROUGHT</span>':'',p.bore?'<span class="tag b">BORE DRY</span>':'',p.hay?`<span class="tag h">HAYSTACK${hayN(p)>1?' ×'+hayN(p):''}</span>`:'',bonusCount(p)?`<span class="tag i">+${bonusCount(p)*20}% NEXT SALE</span>`:''].join(' ');
+  const tags=[...heldCards(p).map(h=>`<span class="tag i" style="background:#7a5ea8">${h}</span>`),p.noRestock?'<span class="tag d">🔥 NO RESTOCK</span>':'',p.cash<0?'<button class="tag d" id="debt" style="border:0;cursor:pointer">IN DEBT — tap to raise cash ▸</button>':'',p.drought?'<span class="tag d">DROUGHT</span>':'',p.bore?'<span class="tag b">BORE DRY</span>':'',p.hay?`<span class="tag h">HAYSTACK${hayN(p)>1?' ×'+hayN(p):''}</span>`:'',bonusCount(p)?`<span class="tag i">+${bonusCount(p)*20}% NEXT SALE</span>`:''].join(' ');
   $('#app').innerHTML=`
   <header>
     <div class="top"><h1>🐑 Squatter <span>${ON?'Online · '+ON.code:'Assistant'}</span></h1>
@@ -278,6 +278,7 @@ function render(){
     <button data-t="rules" class="${tab==='rules'?'on':''}"><span class="ic">📖</span>Rules</button>
   </nav>`;
   $('#undo').onclick=undo;
+  if($('#debt'))$('#debt').onclick=mRaise;
   document.querySelectorAll('.orow').forEach(b=>b.onclick=()=>mPeek(+b.dataset.o));
   if($('#online'))$('#online').onclick=()=>openModal('Play online',`<div class="rule">Everyone plays on their own phone. <b>Host</b> to get a code and link to send the others, or <b>Join</b> if someone has sent you one.<br><br>Your one-phone game stays saved here.</div><button class="btn" id="oh">Host a game</button><button class="btn alt" id="oj">Join a game</button>`,b=>{b.querySelector('#oh').onclick=mHost;b.querySelector('#oj').onclick=()=>mJoin('')});
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(busy||ON)return;if(S.active!==+c.dataset.i)S.moved=false;S.active=+c.dataset.i;save();render()});
@@ -298,7 +299,7 @@ function renderActions(){
     {n:'Haystack',s:p.hay?`You have ${hayN(p)} — sell for $350`:'Buy $500 at Haymaking Season',c:'bonus',fn:mHay},
     {n:'Stud Rams',s:'Buy, auction, fees, sell',c:'bonus',fn:()=>mStud()},
     {n:'Mortgage',s:mortTotal(p)?`Owing ${money(mortTotal(p))}`:'Borrow against paddocks',c:'cost',fn:mMortgage},
-    {n:'Emergency Sale',s:'Sell pens to Bank at $400',c:'cost',fn:mEmergency},
+    {n:'Raise Cash',s:'Sell pens, hay, rams or mortgage',c:'cost',fn:mRaise},
     {n:'Income Tax',s:'Tucker Bag assessment',c:'cost',fn:mTax},
     {n:'Cash In / Out',s:'Manual adjust or pay a player',c:'cost',fn:mCash},
     {n:'Win Check',s:'Am I the Wealthy Squatter?',c:'big',fn:mWin},
@@ -414,7 +415,7 @@ function mStockSale(){
     <label class="chk"><input type="checkbox" id="bs" ${p.bonus.weeds?'checked':''}> Control of Weeds &amp; Insects</label>
     <label class="chk"><input type="checkbox" id="bf" ${p.bonus.fert?'checked':''}> Fertilised Pasture</label>
   </div>
-  <div id="buyBox" hidden><label>Pens to buy — room for ${free(p,buyTypes)} (you have ${money(p.cash)})</label><input id="bAll" class="decl" type="number" inputmode="numeric" min="0"></div>
+  <div id="buyBox" hidden><label>Pens to buy — room for ${free(p,buyTypes)} (you have ${money(p.cash)})</label><div class="hint">If the card's price is more than you can pay, the sale falls through.</div><input id="bAll" class="decl" type="number" inputmode="numeric" min="0"></div>
   <div id="cardBox"></div><div class="res" id="res" hidden></div><div class="err" id="err"></div>
   <button class="btn" id="draw" disabled>🂠 Turn the Stock Sale card</button>
   <button class="btn" id="go" hidden>Apply</button>
@@ -442,10 +443,9 @@ function mStockSale(){
         if(pct)rows.push([`Bonus icons +${pct}%`,'+'+money(base*pct/100)]);tot=Math.round(base*(1+pct/100));
         pend={sell:true,d,tot,icons};q('#res').innerHTML=resTable(rows,'Bank pays you',tot);q('#go').disabled=false;
       }else{
-        const pp=Math.round(card.buy*m);let n=d.buy;const afford=Math.floor(Math.max(0,p.cash)/pp);let note='';
-        if(n>afford){note=`<div class="err">At ${money(pp)} a pen you can only afford ${afford}.</div>`;n=afford}
-        tot=n*pp;rows.push([`${n} pens × ${money(pp)}`,money(tot)]);
-        pend=n>0?{sell:false,n,tot}:null;q('#res').innerHTML=resTable(rows,'You pay the Bank',-tot)+note;q('#go').disabled=!pend;
+        const pp=Math.round(card.buy*m);const n=d.buy;tot=n*pp;rows.push([`${n} pens × ${money(pp)}`,money(tot)]);
+        if(tot>p.cash){pend={sell:false,fail:true,n,tot};q('#res').innerHTML=resTable(rows,'Would cost',-tot)+`<div class="err">You only have ${money(p.cash)} — <b>the sale falls through.</b> No sheep, no money changes hands, and the card is used up.</div>`;q('#go').textContent='OK — sale falls through';q('#go').disabled=false}
+        else{pend={sell:false,n,tot};q('#res').innerHTML=resTable(rows,'You pay the Bank',-tot);q('#go').disabled=false}
       }
       q('#res').hidden=false;
     }
@@ -455,6 +455,7 @@ function mStockSale(){
     q('#useManual').onclick=()=>{const c={buy:int(q('#m_buy').value),nat:int(q('#m_nat').value),imp:int(q('#m_imp').value)};if(!c.buy||!c.nat||!c.imp)return toast('Enter all three prices');if(q('#draw').disabled)return toast('Declare your pens first');reveal(c)};
     q('#go').onclick=()=>{const x=pend;if(!x)return;
       if(x.sell)commit(`${p.name} sold ${x.d.nat+x.d.imp+x.d.irr} pens for ${money(x.tot)}`,()=>{removePens(p,x.d.nat,['nat']);removePens(p,x.d.imp,['imp']);removePens(p,x.d.irr,['irr']);p.cash+=x.tot;['worm','weeds','fert'].forEach((k,i)=>{if(x.icons[i])p.bonus[k]=false});if(hs){p.highStock=false;returnTucker('highstock')}});
+      else if(x.fail)commit(`${p.name} couldn't afford ${x.n} pens (${money(x.tot)}) — sale fell through`,()=>{if(hs){p.highStock=false;returnTucker('highstock')}});
       else commit(`${p.name} bought ${x.n} pens for ${money(x.tot)}`,()=>{addPens(p,x.n,buyTypes);p.cash-=x.tot;if(hs){p.highStock=false;returnTucker('highstock')}});
     };
     check();
@@ -660,6 +661,25 @@ function checkWinner(){
       <div class="sheepline">🐑🐑🐑🐑🐑🐑🐑🐑</div>${me?'<div style="font-size:18px;margin-top:6px"><b>Well played, boss.</b></div>':''}</div>
       <button class="btn" id="go">${S.players.length>2?'Keep playing for second place':'Back to the board'}</button>`,b=>{b.querySelector('#go').onclick=closeModal});
   }});
+}
+
+function mRaise(){
+  const p=P(),n=pens(p),debt=Math.max(0,-p.cash),need=Math.ceil(debt/400),mine=RAMS.filter(r=>ownerOf(r)===meIdx()),canMort=n<=8;
+  const pads=p.paddocks.map((d,i)=>({d,i})).filter(o=>!o.d.m);
+  openModal('Raise cash',`
+  ${debt?`<div class="warn">You owe the Bank <b>${money(debt)}</b>. Raise it any way you like:</div>`:`<div class="rule">You're out of debt — cash ${money(p.cash)}. 👍</div>`}
+  <div class="card"><b>Sell pens to the Bank — $400 each</b><div class="muted">You have ${n} pens${need?` · ${need} would clear the debt`:''}.</div>
+    <div class="row" style="margin-top:8px"><input id="ep" type="number" inputmode="numeric" value="${Math.min(need,n)||''}" class="grow"><button class="btn small" id="sellp" ${n?'':'disabled'}>Sell</button></div></div>
+  ${hayN(p)?`<div class="card"><div class="row"><div class="grow"><b>Sell a haystack</b><div class="muted">You have ${hayN(p)}</div></div><button class="btn small" id="sellh">+$350</button></div></div>`:''}
+  ${mine.length?`<div class="card"><b>Sell a stud ram — $400</b>${mine.map(r=>`<div class="pad"><div class="grow">${r.n}</div><button class="btn small" data-ram="${r.n}">+$400</button></div>`).join('')}</div>`:''}
+  <div class="card"><b>Mortgage a paddock</b><div class="muted">${canMort?'Natural $100 · Improved $250 · Irrigated $750. 10% interest at each Wool Sale.':`Only once you're down to 8 pens or fewer — you have ${n}.`}</div>
+    ${canMort?pads.map(o=>`<div class="pad"><div class="swatch ${o.d.t}"></div><div class="grow">Paddock ${o.i%5+1}${nSt(p)>1?' · '+esc(stOf(p)[Math.floor(o.i/5)]):''} · ${TNAME[o.d.t]}</div><button class="btn small" data-m="${o.i}">+${money(MORT[o.d.t])}</button></div>`).join('')||'<div class="muted">All paddocks are already mortgaged.</div>':''}</div>`,b=>{
+    const q=s=>b.querySelector(s);const again=()=>setTimeout(()=>{if(P().cash<0)mRaise()},300);
+    q('#sellp').onclick=()=>{const k=Math.min(int(q('#ep').value),n);if(!k)return toast('How many pens?');commit(`${p.name} sold ${k} pens to the Bank (${money(k*400)})`,()=>{removePens(p,k,ALL);p.cash+=k*400});again()};
+    if(q('#sellh'))q('#sellh').onclick=()=>{commit(`${p.name} sold a haystack ($350)`,()=>{p.hay=hayN(p)-1;p.cash+=350});again()};
+    b.querySelectorAll('[data-ram]').forEach(x=>x.onclick=()=>{commit(`${p.name} sold ${x.dataset.ram} ($400)`,()=>{delete S.ramOwner[x.dataset.ram];p.cash+=400});again()});
+    b.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{const i=+x.dataset.m,v=MORT[p.paddocks[i].t];commit(`${p.name} mortgaged paddock ${i%5+1} (+${money(v)})`,()=>{p.paddocks[i].m=v;p.cash+=v});again()});
+  });
 }
 
 function mTown(){
