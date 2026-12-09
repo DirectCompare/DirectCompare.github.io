@@ -187,7 +187,7 @@ function renderSetup(){
     <p class="muted" style="margin:0 2px 12px">Does the sums, tracks each station, and explains every board space.</p>
     ${onlineOK?`<div class="card"><b>🌐 Play online</b><div class="muted">Everyone on their own phone. Cash, sheep, rams and bonuses are tracked for each player.${API?' The first game of the day can take up to a minute to start while the server wakes up.':''}</div>
       <div class="row" style="gap:8px"><button class="btn" id="host" style="flex:1">Host a game</button><button class="btn alt" id="join" style="flex:1">Join a game</button></div></div>
-      <h2>Or play on one device</h2>`:''}
+      <h2>Or play on one device</h2>`:`<div class="rule">🌐 Want everyone on their own phone? Online games run at <b>directcompare.dev/squatter</b>.</div>`}
     <div class="card">
       <label>Number of players</label>
       <div class="seg" id="np">${[2,3,4,5,6].map(i=>`<button data-v="${i}" class="${i===n?'on':''}">${i}</button>`).join('')}</div>
@@ -787,9 +787,11 @@ function renderRules(){
   $('#main').innerHTML=`<h2>Quick reference</h2>${R.map(r=>`<details><summary>${r[0]}</summary><div class="in">${r[1]}</div></details>`).join('')}
   <p class="muted">Dollar amounts for cards, the Wool chart and printed board costs vary between editions, so the app asks for the number off your board.</p>
   <h2>Game</h2>
+  ${onlineOK?'<button class="btn" id="goon">🌐 Host or join an online game</button><div class="hint">Your one-phone game stays saved on this phone.</div>':'<div class="rule">🌐 Online games (everyone on their own phone) run at <b>directcompare.dev/squatter</b>.</div>'}
   <button class="btn alt" id="addp">Rename players</button>
   <button class="btn alt" id="newg" style="color:var(--bad)">New game</button>`;
   if(ON){$('#addp').remove();const ng=$('#newg');ng.textContent='Leave online game';ng.onclick=()=>{if(ng.dataset.c)leaveOnline();else{ng.dataset.c=1;ng.textContent='Tap again to leave (rejoin later with the same name)'}};return}
+  if($('#goon'))$('#goon').onclick=()=>openModal('Play online',`<div class="rule"><b>Host</b> to get a code and link to send everyone, or <b>Join</b> if someone has sent you one.</div><button class="btn" id="oh">Host a game</button><button class="btn alt" id="oj">Join a game</button>`,b=>{b.querySelector('#oh').onclick=mHost;b.querySelector('#oj').onclick=()=>mJoin('')});
   $('#addp').onclick=()=>{openModal('Rename players',S.players.map((q,i)=>`<label>Player ${i+1}</label><input type="text" id="rn${i}" value="${esc(q.name)}">`).join('')+'<button class="btn" id="go">Save</button>',b=>{b.querySelector('#go').onclick=()=>{snapshot();S.players.forEach((q,i)=>{q.name=b.querySelector('#rn'+i).value.trim()||q.name});save();closeModal()}})};
   const ng=$('#newg');ng.onclick=()=>{if(ng.dataset.c){S=null;undoStack=[];try{localStorage.removeItem(LS)}catch(e){}tab='actions';render()}else{ng.dataset.c=1;ng.textContent='Tap again to wipe this game'}};
 }
