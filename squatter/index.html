@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Squatter Assistant</title>
+<style>
+:root{
+  --bg:#f5efe2;--card:#fffaf0;--ink:#2b2116;--muted:#7a6a55;--line:#e2d6bf;
+  --nat:#d7892a;--imp:#5e9634;--irr:#2f7cb3;--accent:#8a5a2b;--good:#2f7d3b;--bad:#b23b2b;--warn:#fff1cf;--warnline:#e7c46a;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1d1813;--card:#2a231b;--ink:#f1e8d8;--muted:#b4a38a;--line:#43382b;--warn:#3d3220;--warnline:#8a6f2c;--accent:#d9a46a;--good:#6cc27a;--bad:#ef7b69}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 12px 8px}
+.top{display:flex;align-items:center;gap:8px}
+.top h1{font-size:18px;margin:0;flex:1;letter-spacing:.3px}
+.top h1 span{color:var(--accent)}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;font-size:14px}
+.iconbtn:disabled{opacity:.4}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.status{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--muted)}
+.status b{color:var(--ink)}
+.tag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:600;color:#fff}
+.tag.d{background:var(--bad)}.tag.h{background:#b08d2f}.tag.b{background:var(--irr)}.tag.i{background:var(--imp)}
+main{padding:12px 12px 90px;max-width:720px;margin:0 auto}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:18px 2px 8px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;text-align:left;min-height:70px;display:flex;flex-direction:column;gap:2px}
+.tile b{font-size:15px}
+.tile small{color:var(--muted);font-size:12px}
+.tile.big{border-left:5px solid var(--accent)}
+.tile.haz{border-left:5px solid var(--bad)}
+.tile.cost{border-left:5px solid var(--muted)}
+.tile.bonus{border-left:5px solid var(--imp)}
+.tile.water{border-left:5px solid var(--irr)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 4px 12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:20px}
+nav button.on{color:var(--accent);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px}
+.row>.grow{flex:1}
+.pad{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.pad:first-child{border-top:0}
+.swatch{width:12px;height:36px;border-radius:4px;flex:none}
+.nat{background:var(--nat)}.imp{background:var(--imp)}.irr{background:var(--irr)}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper button{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:18px}
+.stepper span{min-width:28px;text-align:center;font-weight:700}
+select,input[type=number],input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;width:100%}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+label.chk{display:flex;align-items:center;gap:8px;color:var(--ink);margin:6px 0}
+label.chk input{width:20px;height:20px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;background:var(--accent);color:#fff;margin-top:12px;font-size:16px}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.small{display:inline-block;width:auto;padding:8px 12px;margin:0;font-size:14px}
+.btn:disabled{opacity:.4}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}
+.seg button{flex:1;border:0;background:var(--card);padding:10px;font-weight:600}
+.seg button.on{background:var(--accent);color:#fff}
+.rule{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.rule ul{margin:6px 0 0;padding-left:18px}
+.rule li{margin:3px 0}
+.flav{font-size:13px;color:var(--muted);font-style:italic;margin:4px 0 8px}
+.warn{background:var(--warn);border:1px solid var(--warnline);border-radius:12px;padding:9px 12px;font-size:14px;margin:8px 0}
+.res{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:12px}
+.res table{width:100%;border-collapse:collapse;font-size:15px}
+.res td{padding:3px 0}
+.res td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.res tr.tot td{border-top:2px solid var(--line);font-weight:800;font-size:18px;padding-top:6px}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.err{color:var(--bad);font-size:14px;margin-top:6px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20;align-items:flex-end;justify-content:center}
+#modal.open{display:flex}
+.sheet{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+.sheet .hd{display:flex;align-items:center;gap:8px;margin-bottom:8px;position:sticky;top:-14px;background:var(--card);padding:6px 0}
+.sheet .hd h3{margin:0;flex:1;font-size:19px}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px}
+summary{padding:12px;font-weight:700;cursor:pointer}
+details .in{padding:0 14px 12px;font-size:15px}
+details .in ul{padding-left:18px;margin:4px 0}
+.log{font-size:13px;color:var(--muted)}
+.log div{padding:5px 0;border-top:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.muted{color:var(--muted);font-size:13px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+
+#bwrap{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:12px;background:#111;touch-action:manipulation}
+#board{position:absolute;left:0;top:0;width:600px;height:600px;transform-origin:0 0;transition:transform .6s ease;background:#f3e7a8}
+#board.fast{transition:transform .28s linear}
+.mid{position:absolute;left:50px;top:50px;width:500px;height:500px}
+.centre{width:100%;height:100%;display:block}
+.centre .sl{font:800 13px system-ui,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#5b3a17;stroke-width:3px;letter-spacing:.5px}
+.centre .pl{font:800 12px system-ui,sans-serif;text-anchor:middle;dominant-baseline:middle;paint-order:stroke;stroke:#fff;stroke-width:3.5px}
+.centre .logo{font:900 30px system-ui,sans-serif;fill:#d42a1f;text-anchor:middle;paint-order:stroke;stroke:#f5c400;stroke-width:3px}
+.centre .sub{font:600 9px system-ui,sans-serif;fill:#6b5a3a;text-anchor:middle}
+.cell{position:absolute;width:50px;height:50px;border:1px solid #2a2a2a;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#1b1b1b;overflow:hidden;padding:2px 1px;cursor:pointer;box-sizing:border-box}
+.cell .e{font-size:16px;line-height:1}
+.cell .n{font-size:6.2px;font-weight:800;text-transform:uppercase;line-height:1.05;margin-top:2px}
+.cell .a{font-size:5.2px;line-height:1.1;margin-top:1px;font-weight:600}
+.cell.hay{padding-top:7px}
+.cell.hay::before{content:'HAYMAKING';position:absolute;top:0;left:0;right:0;background:#ffe14a;font-size:4.6px;font-weight:900;color:#000;line-height:6px;border-bottom:1px solid #2a2a2a}
+.cell.cur{box-shadow:inset 0 0 0 2.5px #fff,inset 0 0 0 4px #000}
+.cw{background:#fff3b0}.cs{background:#7bc043}.ct{background:#f39a2e}.cy{background:#ffe14a}.cl{background:#9fd6f2}.cb{background:#2b78c2;color:#fff!important}.ch{background:#ec6a4f}.cr{background:#2a7fc0;color:#fff!important}
+.tok{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.7);font:800 8px system-ui,sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;transition:left .22s ease,top .22s ease;z-index:3;pointer-events:none;box-sizing:border-box}
+.tok.hop{animation:hop .26s ease}
+@keyframes hop{50%{transform:translateY(-10px) scale(1.2)}}
+.dice{display:flex;gap:14px;justify-content:center;font-size:58px;line-height:1;margin:6px 0 0}
+.nums{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:6px}
+.nums button{padding:10px 0;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+nav button{font-size:11px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"><div class="sheet"><div class="hd"><h3 id="mTitle"></h3><button class="iconbtn" id="mClose">✕</button></div><div id="mBody"></div></div></div>
+<div id="toast"></div>
+<script>
+/* ---------- constants ---------- */
+const LS='squatterAssist.v1';
+const CAP={nat:3,imp:5,irr:6};
+const TNAME={nat:'Natural',imp:'Improved',irr:'Irrigated'};
+const MORT={nat:100,imp:250,irr:750};
+const IMPROVE_COST=500, IRRIGATE_COST=1500;
+const STATIONS=['Coorumbene','Wanbanalong','Emu Plains','Mt Mitchell','Warramboo','Coolibah Creek'];
+const ALL=['nat','imp','irr'];
+const COLORS=['#d23c3c','#2f6fd6','#e0a800','#2e9e4f','#8e44ad','#333333'];
+const RAMS=[{n:'Elmsford Park Rex',fee:50},{n:'Lachlan Lad',fee:50},{n:'King of Warramboo',fee:100},{n:'Winton Boy II',fee:50},{n:"Mitchell's Pride",fee:75}];
+const RAM_PRICE=800,RAM_SELL=400;
+
+/* ---------- state ---------- */
+let S=load();
+let undoStack=[];
+let tab='board';
+function load(){try{const s=localStorage.getItem(LS);return s?JSON.parse(s):null}catch(e){return null}}
+function save(){if(typeof ON!=='undefined'&&ON){cacheRoom();schedulePush();return}try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+function snapshot(){undoStack.push(JSON.stringify(S));if(undoStack.length>60)undoStack.shift()}
+function undo(){if(!undoStack.length||busy)return;if(ON&&ON.myV!==ON.v)return toast("Someone else has played since — can't undo");S=JSON.parse(undoStack.pop());save();render();toast('Undone')}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>(n<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-AU');
+const int=v=>Math.max(0,Math.floor(+v||0));
+const meIdx=()=>(typeof ON!=='undefined'&&ON&&ON.idx>=0)?ON.idx:S.active;
+const P=()=>S.players[meIdx()];
+const TP=()=>S.players[S.active];
+const pens=(p,types=ALL)=>p.paddocks.filter(d=>types.includes(d.t)).reduce((a,d)=>a+d.pens,0);
+const capOf=(p,types=ALL)=>p.paddocks.filter(d=>types.includes(d.t)).reduce((a,d)=>a+CAP[d.t],0);
+const free=(p,types=ALL)=>capOf(p,types)-pens(p,types);
+const hasType=(p,t)=>p.paddocks.some(d=>d.t===t);
+const mortTotal=p=>p.paddocks.reduce((a,d)=>a+(d.m||0),0);
+const ownerOf=r=>(S&&S.ramOwner)?S.ramOwner[r.n]:undefined;
+const rc=p=>{const i=S.players.indexOf(p);return RAMS.filter(r=>ownerOf(r)===i).length};
+const bonusCount=p=>['worm','weeds','fert'].filter(k=>p.bonus[k]).length;
+function addPens(p,n,types){for(const t of ['irr','imp','nat'])if(types.includes(t))for(const d of p.paddocks)if(d.t===t&&n>0){const k=Math.min(n,CAP[t]-d.pens);d.pens+=k;n-=k}return n}
+function removePens(p,n,types){for(const t of ['nat','imp','irr'])if(types.includes(t))for(const d of p.paddocks)if(d.t===t&&n>0){const k=Math.min(n,d.pens);d.pens-=k;n-=k}return n}
+function newPlayer(name,station,cash){return{name,station,cash,paddocks:Array.from({length:5},()=>({t:'nat',pens:3,m:0})),bonus:{worm:false,weeds:false,fert:false},hay:false,drought:false,bore:false,pos:0}}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2200)}
+function commit(desc,fn){snapshot();fn();S.log.unshift({t:Date.now(),d:desc});S.log=S.log.slice(0,120);save();closeModal();toast(desc)}
+function remembered(k,def=''){return (S.amounts&&S.amounts[k]!=null)?S.amounts[k]:def}
+function remember(k,v){S.amounts=S.amounts||{};S.amounts[k]=v}
+function resTable(rows,totLabel,tot){return `<table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="tot"><td>${totLabel}</td><td class="${tot>=0?'pos':'neg'}">${money(tot)}</td></tr></table>`}
+
+/* ---------- modal ---------- */
+function openModal(title,html,bind){$('#mTitle').textContent=title;const old=$('#mBody'),nb=document.createElement('div');nb.id='mBody';old.replaceWith(nb);nb.innerHTML=html;$('#modal').classList.add('open');$('.sheet').scrollTop=0;if(bind)bind($('#mBody'))}
+function closeModal(){$('#modal').classList.remove('open');render();if(mq.length){const f=mq.shift();setTimeout(f,250)}else flushPending()}
+$('#mClose').onclick=closeModal;
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+
+/* ================= SETUP ================= */
+function renderSetup(){
+  let n=4;
+  const app=$('#app');
+  function draw(){
+    app.innerHTML=`<main style="padding-bottom:30px">
+    <h1 style="margin:10px 2px 4px">🐑 Squatter <span style="color:var(--accent)">Assistant</span></h1>
+    <p class="muted" style="margin:0 2px 12px">Does the sums, tracks each station, and explains every board space.</p>
+    ${onlineOK?`<div class="card"><b>🌐 Play online</b><div class="muted">Everyone on their own phone. Cash, sheep, rams and bonuses are tracked for each player.${API?' The first game of the day can take up to a minute to start while the server wakes up.':''}</div>
+      <div class="row" style="gap:8px"><button class="btn" id="host" style="flex:1">Host a game</button><button class="btn alt" id="join" style="flex:1">Join a game</button></div></div>
+      <h2>Or play on one device</h2>`:''}
+    <div class="card">
+      <label>Number of players</label>
+      <div class="seg" id="np">${[2,3,4,5,6].map(i=>`<button data-v="${i}" class="${i===n?'on':''}">${i}</button>`).join('')}</div>
+      <div id="names">${Array.from({length:n},(_,i)=>`
+        <div class="row" style="margin-top:8px">
+          <input type="text" class="grow" id="nm${i}" placeholder="Player ${i+1}" value="${esc((draw.v&&draw.v[i]&&draw.v[i].name)||'')}">
+          <select id="st${i}" style="width:48%">${STATIONS.map((s,j)=>`<option ${((draw.v&&draw.v[i])?draw.v[i].st===s:j===i)?'selected':''}>${s}</option>`).join('')}</select>
+        </div>`).join('')}</div>
+      <label>Starting cash</label>
+      <select id="cash">
+        <option value="2000">$2,000 — standard</option>
+        <option value="6000">$6,000 — faster game</option>
+      </select>
+      <div class="hint">Rule books differ by edition; pick what your box says.</div>
+      <button class="btn" id="go">Start game</button>
+    </div></main>`;
+    if($('#host'))$('#host').onclick=mHost;if($('#join'))$('#join').onclick=()=>mJoin('');
+    app.querySelectorAll('#np button').forEach(b=>b.onclick=()=>{keep();n=+b.dataset.v;draw()});
+    $('#go').onclick=()=>{
+      const cash=+$('#cash').value;
+      const players=Array.from({length:n},(_,i)=>newPlayer(($('#nm'+i).value.trim()||'Player '+(i+1)),$('#st'+i).value,cash));
+      S={players,active:0,log:[],amounts:{},wool:{},startCash:cash,ramOwner:{}};
+      undoStack=[];save();render();
+    };
+  }
+  function keep(){draw.v=Array.from({length:n},(_,i)=>({name:$('#nm'+i).value,st:$('#st'+i).value}))}
+  draw();
+}
+
+/* ================= MAIN RENDER ================= */
+function render(){
+  if(ON&&!ROOM){$('#app').innerHTML='<main><h1 style="margin:16px 2px">🐑 Squatter</h1><div class="card">Connecting to game '+esc(ON.code)+'…</div><button class="btn alt" id="lv">Cancel</button></main>';$('#lv').onclick=leaveOnline;return}
+  if(ON&&!ROOM.started){renderLobby();return}
+  if(!S){renderSetup();return}
+  const p=P();
+  const tags=[p.drought?'<span class="tag d">DROUGHT</span>':'',p.bore?'<span class="tag b">BORE DRY</span>':'',p.hay?'<span class="tag h">HAYSTACK</span>':'',bonusCount(p)?`<span class="tag i">+${bonusCount(p)*20}% NEXT SALE</span>`:''].join(' ');
+  $('#app').innerHTML=`
+  <header>
+    <div class="top"><h1>🐑 Squatter <span>${ON?'Online · '+ON.code:'Assistant'}</span></h1>
+      <button class="iconbtn" id="undo" ${undoStack.length&&(!ON||ON.myV===ON.v)?'':'disabled'}>↶ Undo</button></div>
+    <div class="chips">${S.players.map((q,i)=>`<button class="chip ${i===S.active?'on':''}" data-i="${i}">${ON&&i===S.active?'🎲 ':''}${esc(q.name)}${ON&&i===meIdx()?' (you)':''}</button>`).join('')}</div>
+    <div class="status"><span>💰 <b>${money(p.cash)}</b></span><span>🐑 <b>${pens(p)}</b> pens (${(pens(p)*200).toLocaleString()} sheep)</span><span>🐏 <b>${rc(p)}</b> stud</span>${tags}</div>
+  </header>
+  <main id="main"></main>
+  <nav>
+    <button data-t="board" class="${tab==='board'?'on':''}"><span class="ic">🎲</span>Play</button>
+    <button data-t="actions" class="${tab==='actions'?'on':''}"><span class="ic">🧮</span>Actions</button>
+    <button data-t="spaces" class="${tab==='spaces'?'on':''}"><span class="ic">📍</span>Landed on</button>
+    <button data-t="station" class="${tab==='station'?'on':''}"><span class="ic">🏡</span>Station</button>
+    <button data-t="rules" class="${tab==='rules'?'on':''}"><span class="ic">📖</span>Rules</button>
+  </nav>`;
+  $('#undo').onclick=undo;
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(busy||ON)return;if(S.active!==+c.dataset.i)S.moved=false;S.active=+c.dataset.i;save();render()});
+  document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.t;render();window.scrollTo(0,0)});
+  ({board:renderBoard,actions:renderActions,spaces:renderSpaces,station:renderStation,rules:renderRules})[tab]();
+}
+function tiles(list){return `<div class="grid">${list.map((t,i)=>`<button class="tile ${t.c||''}" data-k="${i}"><b>${t.n}</b><small>${t.s||''}</small></button>`).join('')}</div>`}
+function bindTiles(root,list){root.querySelectorAll('.tile').forEach(el=>el.onclick=()=>list[+el.dataset.k].fn())}
+
+/* ---------- Actions tab ---------- */
+function renderActions(){
+  const p=P();
+  const A=[
+    {n:'Stock Sale',s:'Buy or sell pens at the card price',c:'big',fn:mStockSale},
+    {n:'Wool Sale',s:'Wool cheque + stud bonus − interest',c:'big',fn:mWool},
+    {n:'Improve / Irrigate',s:`$500 improve · $1,500 irrigate`,c:'water',fn:mImprove},
+    {n:'Haystack',s:p.hay?'You have one — sell for $350':'Buy $500 at Haymaking Season',c:'bonus',fn:mHay},
+    {n:'Stud Rams',s:'Buy, auction, fees, sell',c:'bonus',fn:()=>mStud()},
+    {n:'Mortgage',s:mortTotal(p)?`Owing ${money(mortTotal(p))}`:'Borrow against paddocks',c:'cost',fn:mMortgage},
+    {n:'Emergency Sale',s:'Sell pens to Bank at $400',c:'cost',fn:mEmergency},
+    {n:'Income Tax',s:'Tucker Bag assessment',c:'cost',fn:mTax},
+    {n:'Cash In / Out',s:'Manual adjust or pay a player',c:'cost',fn:mCash},
+    {n:'Win Check',s:'Am I the Wealthy Squatter?',c:'big',fn:mWin},
+  ];
+  $('#main').innerHTML=`<h2>${esc(p.name)} — ${esc(p.station)}</h2>${tiles(A)}
+  <h2>Before you roll</h2><div class="rule">Improvements can only be bought <b>immediately before rolling</b>, never while in drought. One roll per turn — doubles don't roll again.</div>`;
+  bindTiles($('#main'),A);
+}
+
+/* ---------- Spaces tab ---------- */
+const PERPEN=[
+  {k:'dip',d:10,s:'Sheep Dipping',n:'Sheep Dipping',f:'Dipping kills lice and ticks in the fleece.'},
+  {k:'fly',d:5,s:'Jet for Fly-Strike',n:'Jet Sheep against Fly-Strike',f:'Jetting sprays the breech to stop blowflies laying eggs in the wool.'},
+  {k:'footrot',d:20,s:'Footrot',n:'Footrot Treatment',f:'Footrot is a contagious bacterial hoof infection that thrives in wet paddocks.'},
+  {k:'fluke',d:10,s:'Liver Fluke',n:'Drench for Liver Fluke',f:'Liver fluke is a parasite picked up from snails on wet, swampy ground.'},
+  {k:'pulpy',d:20,s:'Pulpy Kidney',n:'Vaccinate for Pulpy Kidney',f:'Pulpy kidney (enterotoxaemia) is a fast-killing clostridial disease, often on lush feed.'},
+  {k:'shear',d:20,s:'Shearing',n:'Shearing Costs',f:'The annual clip — shearers are paid per head.'},
+];
+const FLAT=[
+  {k:'flood',d:1000,s:'Flood Damage',n:'Flood Damage',f:'Fences, tracks and pumps washed out.',x:'Flood Damage does <b>not</b> end a drought or lift a Bore Dries Up restriction.'},
+  {k:'pests',d:50,s:'Control of Pests',n:'Control of Pests',f:'Rabbits, locusts and foxes — all cost a grazier money.'},
+  {k:'fence',d:500,s:'Fencing Repairs',n:'Fencing Repairs',f:'Kangaroos, floods and fallen timber all take their toll.'},
+  {k:'drill',d:300,s:'Water Drilling',n:'Water Drilling Expenses',f:'Sinking bores for stock water.'},
+];
+function renderSpaces(){
+  const big=[
+    {n:'Wool Sale',s:'End of the farming year',c:'big',fn:mWool},
+    {n:'Stock Sale',s:'Buy / sell sheep',c:'big',fn:mStockSale},
+    {n:'Tucker Bag',s:'Draw a card',c:'big',fn:mTucker},
+  ];
+  const haz=[
+    {n:'Local Drought',s:'Forced sale of half',c:'haz',fn:mDrought},
+    {n:'Local Rain',s:'Breaks your drought',c:'water',fn:mRain},
+    {n:'Bore Dries Up',s:'Irrigated owners only',c:'haz',fn:mBore},
+    {n:'Visiting Town',s:'Miss one throw',c:'cost',fn:mTown},
+  ];
+  const rams=[
+    {n:'Stud Ram',s:'Buy it or pay the fee',c:'bonus',fn:()=>mStud()},
+    {n:'Stud Ram Dies',s:'Lose your best ram',c:'haz',fn:mStudDies},
+    {n:'Haymaking Season',s:'Buy a haystack',c:'bonus',fn:mHay},
+  ];
+  const bon=[
+    {n:'Drench Sheep for Worms',s:'$10/pen or $20/pen + bonus',c:'bonus',fn:mDrench},
+    {n:'Spray for Weeds & Insects',s:'$100 + bonus icon',c:'bonus',fn:()=>mBonusFlat('weeds','Spray for Weeds & Insects',100,'Weeds cut carrying capacity and seeds spoil the fleece; insects eat the feed.')},
+    {n:'Pay Cost of Fertiliser',s:'$250 + bonus icon',c:'bonus',fn:()=>mBonusFlat('fert','Pay Cost of Fertiliser',250,'Super-phosphate lifts pasture growth — better feed, better wool.')},
+  ];
+  const pp=PERPEN.map(x=>({n:x.n,s:`${money(remembered(x.k,x.d))} per pen`,c:'cost',fn:()=>mPerPen(x)}));
+  const fl=FLAT.map(x=>({n:x.n,s:`${money(remembered(x.k,x.d))} flat`,c:'cost',fn:()=>mFlat(x)}));
+  $('#main').innerHTML=`<h2>Income</h2>${tiles(big)}<h2>Weather & water</h2>${tiles(haz)}<h2>Rams & hay</h2>${tiles(rams)}<h2>Bonus spaces (+20% next sale)</h2>${tiles(bon)}<h2>Per-pen costs</h2>${tiles(pp)}<h2>Flat costs</h2>${tiles(fl)}
+  <p class="muted" style="margin-top:14px">Amounts are pre-filled from the board. Change one and it's remembered for the rest of the game.</p>`;
+  const groups=[big,haz,rams,bon,pp,fl];
+  $('#main').querySelectorAll('.grid').forEach((g,i)=>bindTiles(g,groups[i]));
+}
+
+/* ================= MODALS ================= */
+function mStockSale(){
+  const p=P();
+  const buyTypes=ALL.filter(t=>!(p.drought&&(t==='nat'||t==='imp'))&&!(p.bore&&t==='irr'));
+  const dr=p.drought;
+  openModal('Stock Sale',`
+  <div class="rule">Choose <b>buy</b>, <b>sell</b> or pass. Declare how many pens <b>before</b> turning the Stock Sale card, then use the card's price. Maximum <b>15 pens</b> per visit, all traded with the Bank. Bonus icons add <b>20% each</b> to your selling price and go back to the Bank once used.</div>
+  ${dr?'<div class="warn">🌵 <b>In Local Drought:</b> no restocking Natural/Improved pasture. You may sell extra Natural/Improved sheep at <b>half</b> the card price.</div>':''}
+  ${p.bore?'<div class="warn">💧 <b>Bore dried up:</b> no restocking Irrigated pasture until a full circuit or rain.</div>':''}
+  <div class="seg" id="mode"><button data-v="sell" class="on">Sell</button><button data-v="buy">Buy</button></div>
+  <div id="sellBox">
+    ${dr?`<label>Pens from Natural/Improved — half price (you have ${pens(p,['nat','imp'])})</label><input id="sNI" type="number" inputmode="numeric" min="0">
+          <label>Pens from Irrigated — full price (you have ${pens(p,['irr'])})</label><input id="sIrr" type="number" inputmode="numeric" min="0">`
+        :`<label>Pens to sell (you have ${pens(p)})</label><input id="sAll" type="number" inputmode="numeric" min="0">`}
+    <label>Bonus icons held</label>
+    <label class="chk"><input type="checkbox" id="bw" ${p.bonus.worm?'checked':''}> Worm Control Programme</label>
+    <label class="chk"><input type="checkbox" id="bs" ${p.bonus.weeds?'checked':''}> Control of Weeds & Insects</label>
+    <label class="chk"><input type="checkbox" id="bf" ${p.bonus.fert?'checked':''}> Fertilised Pasture</label>
+  </div>
+  <div id="buyBox" hidden>
+    <label>Pens to buy — room for ${free(p,buyTypes)} on ${buyTypes.length?buyTypes.map(t=>TNAME[t]).join(', '):'nothing'}</label>
+    <input id="bAll" type="number" inputmode="numeric" min="0">
+  </div>
+  <label>Card price per pen</label><input id="price" type="number" inputmode="decimal" min="0" placeholder="Turn the card, enter its price">
+  <div class="res" id="res"></div><div class="err" id="err"></div>
+  <button class="btn" id="go" disabled>Apply</button>`,b=>{
+    const q=s=>b.querySelector(s);let mode='sell';let pend=null;
+    b.querySelectorAll('#mode button').forEach(x=>x.onclick=()=>{mode=x.dataset.v;b.querySelectorAll('#mode button').forEach(y=>y.classList.toggle('on',y===x));q('#sellBox').hidden=mode!=='sell';q('#buyBox').hidden=mode!=='buy';calc()});
+    b.addEventListener('input',calc);b.addEventListener('change',calc);
+    function calc(){
+      const price=Math.max(0,+q('#price').value||0);let err='';pend=null;
+      if(mode==='sell'){
+        const ni=dr?int(q('#sNI').value):0, ir=dr?int(q('#sIrr').value):0, all=dr?0:int(q('#sAll').value);
+        const n=dr?ni+ir:all;
+        const icons=[q('#bw').checked,q('#bs').checked,q('#bf').checked];const pct=icons.filter(Boolean).length*20;
+        const base=dr?(ni*price/2+ir*price):all*price;
+        const bonus=base*pct/100, tot=base+bonus;
+        if(n>15)err='Max 15 pens per Stock Sale.';
+        if(dr&&ni>pens(p,['nat','imp']))err='Not that many pens on Natural/Improved.';
+        if(dr&&ir>pens(p,['irr']))err='Not that many pens on Irrigated.';
+        if(!dr&&all>pens(p))err="You don't have that many pens.";
+        const rows=dr?[[`${ni} pens × ${money(price)} ÷ 2`,money(ni*price/2)],[`${ir} pens × ${money(price)}`,money(ir*price)]]:[[`${all} pens × ${money(price)}`,money(base)]];
+        if(pct)rows.push([`Bonus icons +${pct}%`,'+'+money(bonus)]);
+        q('#res').innerHTML=resTable(rows,'Bank pays you',tot);
+        if(!err&&n>0&&price>0)pend={sell:true,ni,ir,all,tot,icons,n};
+      }else{
+        const n=int(q('#bAll').value);const cost=n*price;
+        if(n>15)err='Max 15 pens per Stock Sale.';
+        if(n>free(p,buyTypes))err=`Only room for ${free(p,buyTypes)} pens on pasture you're allowed to stock.`;
+        q('#res').innerHTML=resTable([[`${n} pens × ${money(price)}`,money(cost)]],'You pay the Bank',-cost)+(cost>p.cash?`<div class="err">That's more than your tracked cash (${money(p.cash)}).</div>`:'');
+        if(!err&&n>0&&price>0)pend={sell:false,n,cost};
+      }
+      q('#err').textContent=err;q('#go').disabled=!pend;
+    }
+    q('#go').onclick=()=>{const x=pend;if(!x)return;
+      if(x.sell)commit(`${p.name} sold ${x.n} pens for ${money(x.tot)}`,()=>{
+        if(dr){removePens(p,x.ni,['nat','imp']);removePens(p,x.ir,['irr'])}else removePens(p,x.all,ALL);
+        p.cash+=x.tot;['worm','weeds','fert'].forEach((k,i)=>{if(x.icons[i])p.bonus[k]=false});
+      });
+      else commit(`${p.name} bought ${x.n} pens for ${money(x.cost)}`,()=>{addPens(p,x.n,buyTypes);p.cash-=x.cost});
+    };
+    calc();
+  });
+}
+
+function mWool(){
+  const p=P();const n=pens(p);const mt=mortTotal(p);
+  openModal('Wool Sale',`
+  <div class="rule">Every time you <b>pass Wool Sale</b> the Bank pays a Wool Cheque based on how many pens you own right now.
+  <ul><li>Look up the cheque for <b>${n} pens</b> on the Wool Sale chart in the Ready Reckoner.</li>
+  <li>Each Stud Ram adds <b>$25 per pen</b>.</li>
+  <li>Own only Stud Rams and no sheep? <b>No cheque.</b></li>
+  <li>Mortgage interest (10% of what you've borrowed) is paid here.</li></ul></div>
+  ${n===0?'<div class="warn">No sheep — no Wool Cheque this year.</div>':''}
+  <label>Chart amount for ${n} pens</label>
+  <input id="base" type="number" inputmode="numeric" value="${S.wool&&S.wool[n]!=null?S.wool[n]:''}" placeholder="From the Ready Reckoner" ${n===0?'disabled':''}>
+  <div class="hint">Remembered per pen count, so next time it's prefilled.</div>
+  <div class="res" id="res"></div>
+  <button class="btn" id="go">Apply</button>`,b=>{
+    const q=s=>b.querySelector(s);let tot=0,base=0;
+    function calc(){
+      base=n?int(q('#base').value):0;const stud=n?rc(p)*25*n:0;const int10=Math.round(mt*0.1);
+      tot=base+stud-int10;
+      const rows=[['Wool cheque',money(base)]];
+      if(rc(p))rows.push([`${rc(p)} stud ram${rc(p)>1?'s':''} × $25 × ${n} pens`,'+'+money(stud)]);
+      if(mt)rows.push([`Interest 10% of ${money(mt)}`,'−'+money(int10)]);
+      q('#res').innerHTML=resTable(rows,tot>=0?'Bank pays you':'You pay the Bank',tot);
+    }
+    b.addEventListener('input',calc);calc();
+    q('#go').onclick=()=>commit(`${p.name} Wool Sale: ${money(tot)}`,()=>{p.cash+=tot;if(n&&base){S.wool=S.wool||{};S.wool[n]=base}});
+  });
+}
+
+function mImprove(){
+  const p=P();
+  const allImp=p.paddocks.every(d=>d.t!=='nat');
+  const rows=p.paddocks.map((d,i)=>`
+    <div class="pad"><div class="swatch ${d.t}"></div>
+      <div class="grow"><b>Paddock ${i+1}</b> · ${TNAME[d.t]}<div class="muted">${d.pens}/${CAP[d.t]} pens${d.m?' · mortgaged':''}</div></div>
+      ${d.t==='nat'?`<button class="btn small" data-a="imp" data-i="${i}" ${p.drought?'disabled':''}>Improve $500</button>`:''}
+      ${d.t==='imp'?`<button class="btn small" data-a="irr" data-i="${i}" ${(p.drought||!allImp)?'disabled':''}>Irrigate $1,500</button>`:''}
+      ${d.t==='irr'?'<span class="muted">Done ✓</span>':''}
+    </div>`).join('');
+  openModal('Improve / Irrigate',`
+  <div class="rule"><ul>
+    <li><b>Improved Pasture</b> $500 per paddock — carries 5 pens (1,000 sheep) instead of 3.</li>
+    <li><b>Irrigated Pasture</b> $1,500 per paddock — carries 6 pens (1,200 sheep). You need <b>all five</b> paddocks improved before you can irrigate any.</li>
+    <li>Only buy <b>immediately before rolling</b>. Not while in drought.</li>
+    <li>Upgrading doesn't add sheep — restock at a Stock Sale.</li></ul></div>
+  ${p.drought?'<div class="warn">🌵 You\'re in drought — no improvements until it breaks.</div>':''}
+  ${!allImp&&!p.drought?'<div class="warn">Irrigation unlocks once all five paddocks are Improved.</div>':''}
+  <div class="card">${rows}</div>`,b=>{
+    b.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const i=+x.dataset.i,a=x.dataset.a;const cost=a==='imp'?IMPROVE_COST:IRRIGATE_COST;
+      commit(`${p.name} ${a==='imp'?'improved':'irrigated'} paddock ${i+1} (${money(cost)})`,()=>{p.paddocks[i].t=a;p.cash-=cost});mImprove();});
+  });
+}
+
+function mHay(){
+  const p=P();const price=p.drought?1000:500;
+  openModal('Haymaking Season / Haystack',`
+  <div class="rule"><ul>
+    <li>On a <b>Haymaking Season</b> space you may buy a haystack for <b>$500</b> — or <b>$1,000</b> if you're in drought (buying one doesn't end the drought).</li>
+    <li>Only <b>one</b> haystack at a time.</li>
+    <li>Protects you in <b>Local Drought</b> (forced sale at market price instead of $200/pen) and <b>Bore Dries Up</b> ($500/pen instead of $300, then the haystack goes back to the Bank).</li>
+    <li>Sell it back to the Bank any time for <b>$350</b>.</li></ul></div>
+  <p class="flav">Hay in the shed is the cheapest drought insurance a grazier can buy.</p>
+  ${p.hay?`<div class="warn">You already have a haystack.</div><button class="btn alt" id="sell">Sell to Bank for $350</button>`:`<button class="btn" id="buy">Buy haystack for ${money(price)}</button>`}`,b=>{
+    const s=b.querySelector('#sell'),y=b.querySelector('#buy');
+    if(s)s.onclick=()=>commit(`${p.name} sold haystack ($350)`,()=>{p.hay=false;p.cash+=350});
+    if(y)y.onclick=()=>commit(`${p.name} bought haystack (${money(price)})`,()=>{p.hay=true;p.cash-=price});
+  });
+}
+
+function mStud(ri){
+  const p=P(),me=meIdx();S.ramOwner=S.ramOwner||{};
+  const focus=ri!=null?RAMS[ri]:null;
+  let top='';
+  if(focus){const o=ownerOf(focus);
+    if(o==null)top=`<div class="card"><b>${focus.n}</b> is still with the Bank — stud fee ${money(focus.fee)}.
+      <button class="btn" data-buy="${ri}">Buy for ${money(RAM_PRICE)}</button>
+      <label>Passed on it? Record the auction winner and bid</label>
+      <div class="row"><select id="aw" class="grow">${S.players.map((q,i)=>`<option value="${i}">${esc(q.name)}</option>`).join('')}</select><input id="ab" type="number" inputmode="numeric" placeholder="Bid" style="width:40%"></div>
+      <button class="btn alt" id="aucgo">Record auction</button></div>`;
+    else if(o===me)top=`<div class="card"><b>${focus.n}</b> is yours — no fee to pay. 🐏</div>`;
+    else top=`<div class="card"><b>${focus.n}</b> belongs to <b>${esc(S.players[o].name)}</b>.<button class="btn" id="fee">Pay ${esc(S.players[o].name)} the ${money(focus.fee)} stud fee</button></div>`;
+  }
+  const list=RAMS.map((r,j)=>{const o=ownerOf(r);return `<div class="pad"><div class="grow"><b>${r.n}</b><div class="muted">Fee ${money(r.fee)} · ${o==null?'Bank':esc(S.players[o].name)}</div></div>${o==null?`<button class="btn small" data-buy="${j}">Buy ${money(RAM_PRICE)}</button>`:o===me?`<button class="btn small alt" data-sell="${j}">Sell ${money(RAM_SELL)}</button>`:''}</div>`}).join('');
+  openModal(focus?'Stud Ram':'Stud Rams',`
+  <div class="rule"><ul>
+    <li><b>With the Bank:</b> the first player to land may buy it for <b>${money(RAM_PRICE)}</b>. If they pass, the Bank auctions it — they may still bid.</li>
+    <li><b>Owned by someone else:</b> pay the owner the <b>stud fee</b> printed on the space.</li>
+    <li>Each ram you own adds <b>$25 per pen</b> to your Wool Cheque.</li>
+    <li>Sell a ram back to the Bank any time for <b>${money(RAM_SELL)}</b>. Rams can be traded during drought.</li></ul></div>
+  ${top}<h2>All stud rams</h2><div class="card">${list}</div>`,b=>{
+    const q=s=>b.querySelector(s);
+    b.querySelectorAll('[data-buy]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.buy];commit(`${p.name} bought ${r.n} (${money(RAM_PRICE)})`,()=>{S.ramOwner[r.n]=me;p.cash-=RAM_PRICE})});
+    b.querySelectorAll('[data-sell]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.sell];commit(`${p.name} sold ${r.n} (${money(RAM_SELL)})`,()=>{delete S.ramOwner[r.n];p.cash+=RAM_SELL})});
+    if(q('#fee'))q('#fee').onclick=()=>{const o=S.players[ownerOf(focus)];commit(`${p.name} paid ${o.name} ${money(focus.fee)} stud fee (${focus.n})`,()=>{p.cash-=focus.fee;o.cash+=focus.fee})};
+    if(q('#aucgo'))q('#aucgo').onclick=()=>{const v=int(q('#ab').value);if(!v)return toast('Enter the winning bid');const w=+q('#aw').value;commit(`${S.players[w].name} won ${focus.n} at auction (${money(v)})`,()=>{S.ramOwner[focus.n]=w;S.players[w].cash-=v})};
+  });
+}
+
+function mStudDies(){
+  const p=P(),me=meIdx();
+  const mine=RAMS.filter(r=>ownerOf(r)===me).sort((a,b)=>b.fee-a.fee);const lose=mine[0];
+  openModal('Stud Ram Dies',`
+  <div class="rule">Plant poisoning! If you own any stud rams, you lose the one with the <b>highest stud fee</b>. It goes back to the Bank and can be bought again by the next player to land on its space. No rams? Nothing happens.</div>
+  ${lose?`<div class="warn"><b>${lose.n}</b> (fee ${money(lose.fee)}) goes back to the Bank.${mine[1]&&mine[1].fee===lose.fee?' Tied fees — if you lose a different one, fix it on the Station tab.':''}</div><button class="btn" id="go">Lose ${lose.n}</button>`:'<div class="rule">You have no stud rams — carry on. 🍀</div>'}`,b=>{
+    const g=b.querySelector('#go');if(g)g.onclick=()=>commit(`${p.name}'s ${lose.n} died`,()=>{delete S.ramOwner[lose.n]});
+  });
+}
+
+function mTown(){
+  const p=P();
+  openModal('You Are Visiting Town',`
+  <div class="rule">Off to town for supplies — you <b>miss your next throw</b>.</div>
+  <p class="flav">A day in town, a counter lunch, and the paddocks look after themselves.</p>
+  ${p.miss?'<div class="warn">Already marked to miss a throw.</div>':''}
+  <button class="btn" id="go">Miss my next throw</button>`,b=>{
+    b.querySelector('#go').onclick=()=>commit(`${p.name} is in town — misses a throw`,()=>{p.miss=true});
+  });
+}
+
+function mDrought(){
+  const p=P();
+  const ruleTxt=`<div class="rule"><ul>
+    <li>Sell <b>half</b> the sheep on your Natural and Improved pasture to the Bank (odd numbers round <b>up</b>). Irrigated sheep are safe.</li>
+    <li><b>No haystack:</b> Bank pays <b>$200 per pen</b>. <b>With a haystack:</b> you get the normal market price (turn a Stock Sale card).</li>
+    <li>Bonus icons apply to this forced sale too.</li>
+    <li>Drought lasts <b>one full lap</b> of the board, or until Local Rain / a rain Tucker Bag card (Local Rain, General Rain, Good Autumn & Spring Rains). Flood Damage doesn't count.</li>
+    <li>While in drought: no restocking Natural/Improved pasture, no buying Improved or Irrigated pasture. Stud rams can still be traded. At Stock Sales you may sell extra Natural/Improved sheep at half price.</li></ul></div>`;
+  if(p.drought){
+    openModal('Local Drought',ruleTxt+`<div class="warn">Already in drought — the drought is <b>extended</b>. No second forced sale and no haystack needed.</div><button class="btn" id="go">Got it</button>`,b=>{b.querySelector('#go').onclick=()=>commit(`${p.name}: drought extended`,()=>{p.dLeft=44})});
+    return;
+  }
+  const ni=pens(p,['nat','imp']);const sell=Math.ceil(ni/2);
+  openModal('Local Drought',ruleTxt+`
+  <div class="card"><b>${ni} pens</b> on Natural/Improved → must sell <b>${sell} pens</b>.</div>
+  <label class="chk"><input type="checkbox" id="hay" ${p.hay?'checked':''}> I have a haystack</label>
+  <div id="hayBox"><label>Stock Sale card price per pen</label><input id="price" type="number" inputmode="numeric" placeholder="Turn a Stock Sale card">
+    <label class="chk"><input type="checkbox" id="ret"> Return haystack to the Bank afterwards</label>
+    <div class="hint">Some rule books have it returned, some don't — check yours.</div></div>
+  ${bonusCount(p)?`<label class="chk"><input type="checkbox" id="bon" checked> Apply my bonus icons (+${bonusCount(p)*20}%)</label>`:''}
+  <div class="res" id="res"></div>
+  <button class="btn" id="go">Apply drought</button>`,b=>{
+    const q=s=>b.querySelector(s);let tot=0,useB=false;
+    function calc(){
+      const h=q('#hay').checked;q('#hayBox').hidden=!h;
+      const price=h?Math.max(0,+q('#price').value||0):200;
+      useB=!!(q('#bon')&&q('#bon').checked);const pct=useB?bonusCount(p)*20:0;
+      const base=sell*price;tot=base*(1+pct/100);
+      const rows=[[`${sell} pens × ${money(price)}${h?'':' (drought price)'}`,money(base)]];if(pct)rows.push([`Bonus +${pct}%`,'+'+money(base*pct/100)]);
+      q('#res').innerHTML=resTable(rows,'Bank pays you',tot);
+    }
+    b.addEventListener('input',calc);b.addEventListener('change',calc);calc();
+    q('#go').onclick=()=>{const h=q('#hay').checked,ret=h&&q('#ret').checked;
+      commit(`${p.name} hit Local Drought: sold ${sell} pens for ${money(tot)}`,()=>{removePens(p,sell,['nat','imp']);p.cash+=tot;p.drought=true;p.dLeft=44;if(useB)p.bonus={worm:false,weeds:false,fert:false};if(ret)p.hay=false;});};
+  });
+}
+
+function mRain(){
+  const p=P();
+  openModal('Local Rain',`
+  <div class="rule">If your station is in <b>drought</b>, the rain breaks it — you can improve again and restock at your next Stock Sale. It also lifts a <b>Bore Dries Up</b> restocking ban. Not in drought? Enjoy the green pick; nothing else happens.</div>
+  ${(p.drought||p.bore)?`<button class="btn" id="go">Break the drought${p.bore?' / bore ban':''}</button>`:'<div class="rule">No drought on your station — no effect. ☔</div>'}`,b=>{
+    const g=b.querySelector('#go');if(g)g.onclick=()=>commit(`${p.name}: rain! Drought broken`,()=>{p.drought=false;p.bore=false});
+  });
+}
+
+function mBore(){
+  const p=P();const ir=pens(p,['irr']);
+  const ruleTxt=`<div class="rule"><ul>
+    <li>Only affects players with <b>Irrigated</b> pasture.</li>
+    <li>Sell <b>half</b> your Irrigated sheep to the Bank (odd numbers round <b>up</b>).</li>
+    <li><b>No haystack:</b> $300 per pen. <b>With a haystack:</b> $500 per pen, and the haystack goes back to the Bank.</li>
+    <li>No restocking until you've done a full lap, or Local Rain / General Rain arrives.</li></ul></div>`;
+  if(!hasType(p,'irr')){openModal('Bore Dries Up',ruleTxt+'<div class="rule">No Irrigated pasture — no effect. 👍</div>');return}
+  const sell=Math.ceil(ir/2);
+  openModal('Bore Dries Up',ruleTxt+`
+  <div class="card"><b>${ir} pens</b> on Irrigated → must sell <b>${sell} pens</b>.</div>
+  <label class="chk"><input type="checkbox" id="hay" ${p.hay?'checked':''}> I have a haystack</label>
+  ${bonusCount(p)?`<label class="chk"><input type="checkbox" id="bon" checked> Apply my bonus icons (+${bonusCount(p)*20}%)</label>`:''}
+  <div class="res" id="res"></div><button class="btn" id="go">Apply</button>`,b=>{
+    const q=s=>b.querySelector(s);let tot=0,useB=false;
+    function calc(){const h=q('#hay').checked;const price=h?500:300;useB=!!(q('#bon')&&q('#bon').checked);const pct=useB?bonusCount(p)*20:0;const base=sell*price;tot=base*(1+pct/100);
+      const rows=[[`${sell} pens × ${money(price)}`,money(base)]];if(pct)rows.push([`Bonus +${pct}%`,'+'+money(base*pct/100)]);
+      q('#res').innerHTML=resTable(rows,'Bank pays you',tot)+(h?'<div class="hint">Haystack goes back to the Bank.</div>':'');}
+    b.addEventListener('change',calc);calc();
+    q('#go').onclick=()=>{const h=q('#hay').checked;commit(`${p.name}: bore dried up, sold ${sell} pens for ${money(tot)}`,()=>{removePens(p,sell,['irr']);p.cash+=tot;p.bore=true;p.bLeft=44;if(h)p.hay=false;if(useB)p.bonus={worm:false,weeds:false,fert:false}})};
+  });
+}
+
+function mTucker(){
+  const p=P();
+  openModal('Tucker Bag',`
+  <div class="rule">Draw the top Tucker Bag card and do what it says — it's Squatter's chance deck, good and bad.
+  <ul><li>Rain cards — <b>Local Rain</b>, <b>General Rain</b>, <b>Good Autumn & Spring Rains</b> — break a drought.</li>
+  <li><b>General Rain</b> also lifts a Bore Dries Up ban.</li>
+  <li>Keep any "hold until needed" cards (like Fire Fighting Equipment) in front of you.</li></ul></div>
+  ${(p.drought||p.bore)?'<button class="btn alt" id="rain">🌧 Rain card — break my drought</button>':''}
+  <button class="btn alt" id="tax">🧾 Income Tax Assessment card</button>
+  <label>Amount on the card</label><input id="amt" type="number" inputmode="numeric">
+  <div class="row" style="gap:8px"><button class="btn" id="get" style="flex:1">Collect</button><button class="btn alt" id="pay" style="flex:1">Pay</button></div>`,b=>{
+    const q=s=>b.querySelector(s);
+    q('#tax').onclick=mTax;
+    if(q('#rain'))q('#rain').onclick=()=>commit(`${p.name}: Tucker Bag rain — drought broken`,()=>{p.drought=false;p.bore=false});
+    q('#get').onclick=()=>{const v=int(q('#amt').value);if(!v)return toast('Enter an amount');commit(`${p.name} Tucker Bag: +${money(v)}`,()=>{p.cash+=v})};
+    q('#pay').onclick=()=>{const v=int(q('#amt').value);if(!v)return toast('Enter an amount');commit(`${p.name} Tucker Bag: −${money(v)}`,()=>{p.cash-=v})};
+  });
+}
+
+function mTax(){
+  const p=P();
+  const cnt=t=>p.paddocks.filter(d=>d.t===t).length;
+  const nN=cnt('nat'),nI=cnt('imp'),nR=cnt('irr'),n=pens(p);
+  openModal('Income Tax Assessment',`
+  <div class="rule">Tucker Bag card — pay the Bank:
+  <ul><li><b>$50</b> per Natural paddock</li><li><b>$250</b> per Improved paddock</li><li><b>$750</b> per Irrigated paddock</li>
+  <li><b>$100</b> per pen of sheep</li><li><b>$200</b> per $1,000 cash held, rounded to the nearest thousand</li></ul></div>
+  <p class="flav">The taxman always knows when it's been a good season.</p>
+  <label>Cash you're holding right now</label><input id="cash" type="number" inputmode="numeric" value="${Math.max(0,Math.round(p.cash))}">
+  <div class="hint">Prefilled from your tracked cash. Count your notes and correct it if you're using paper money.</div>
+  <div class="res" id="res"></div>
+  <button class="btn" id="go">Pay tax</button>`,b=>{
+    const q=s=>b.querySelector(s);let tot=0;
+    function calc(){
+      const c=int(q('#cash').value);const k=Math.round(c/1000);
+      const rows=[[`${nN} Natural × $50`,money(nN*50)],[`${nI} Improved × $250`,money(nI*250)],[`${nR} Irrigated × $750`,money(nR*750)],[`${n} pens × $100`,money(n*100)],[`${money(c)} → ${k} thousand × $200`,money(k*200)]];
+      tot=nN*50+nI*250+nR*750+n*100+k*200;
+      q('#res').innerHTML=resTable(rows,'You pay the Bank',-tot);
+    }
+    b.addEventListener('input',calc);calc();
+    q('#go').onclick=()=>commit(`${p.name}: Income Tax ${money(tot)}`,()=>{p.cash-=tot});
+  });
+}
+
+function mDrench(){
+  const p=P();const n=pens(p);
+  openModal('Drench Sheep for Worms',`
+  <div class="rule">Choose one:
+  <ul><li><b>Basic drench:</b> $10 per pen. No bonus.</li>
+  <li><b>Worm Control Programme:</b> $20 per pen and you take a <b>Worm Control icon</b> — +20% on your next sale, then it goes back to the Bank.</li></ul>
+  Stud rams alone don't count as pens.</div>
+  <p class="flav">Internal worms are the biggest hidden drain on a flock's condition and wool cut.</p>
+  ${p.bonus.worm?'<div class="warn">You already hold a Worm Control icon.</div>':''}
+  <div class="res">${resTable([[`Basic: ${n} pens × $10`,money(n*10)],[`Programme: ${n} pens × $20`,money(n*20)]],'You have',p.cash)}</div>
+  <button class="btn alt" id="basic">Basic drench — pay ${money(n*10)}</button>
+  <button class="btn" id="wcp">Worm Control Programme — pay ${money(n*20)}</button>`,b=>{
+    b.querySelector('#basic').onclick=()=>commit(`${p.name} basic drench ${money(n*10)}`,()=>{p.cash-=n*10});
+    b.querySelector('#wcp').onclick=()=>commit(`${p.name} Worm Control Programme ${money(n*20)}`,()=>{p.cash-=n*20;p.bonus.worm=true});
+  });
+}
+
+function mBonusFlat(key,name,amt,flav){
+  const p=P();
+  openModal(name,`
+  <div class="rule">Pay the Bank <b>${money(amt)}</b> whether or not you own sheep, and take the bonus icon — <b>+20%</b> on your next sale (including forced sales). Icons stack: two = +40%, three = +60%. They go back to the Bank after use.</div>
+  <p class="flav">${flav}</p>
+  ${p.bonus[key]?'<div class="warn">You already hold this icon.</div>':''}
+  <button class="btn" id="go">Pay ${money(amt)} and take icon</button>`,b=>{
+    b.querySelector('#go').onclick=()=>commit(`${p.name}: ${name} ${money(amt)}`,()=>{p.cash-=amt;p.bonus[key]=true});
+  });
+}
+
+function mPerPen(x){
+  const p=P();const n=pens(p);
+  openModal(x.n,`
+  <div class="rule">Pay the Bank the amount printed on this space <b>for every pen of sheep</b> you own right now. Stud rams alone don't count.</div>
+  <p class="flav">${x.f}</p>
+  <label>Amount per pen (printed on the board)</label><input id="amt" type="number" inputmode="numeric" value="${remembered(x.k,x.d)}">
+  <div class="res" id="res"></div><button class="btn" id="go">Pay</button>`,b=>{
+    const q=s=>b.querySelector(s);let tot=0;
+    function calc(){const a=int(q('#amt').value);tot=a*n;q('#res').innerHTML=resTable([[`${n} pens × ${money(a)}`,money(tot)]],'You pay the Bank',-tot)}
+    b.addEventListener('input',calc);calc();
+    q('#go').onclick=()=>{const a=int(q('#amt').value);commit(`${p.name}: ${x.n} ${money(tot)}`,()=>{remember(x.k,a);p.cash-=tot})};
+  });
+}
+
+function mFlat(x){
+  const p=P();
+  openModal(x.n,`
+  <div class="rule">Pay the Bank the amount printed on this space — <b>whether or not you own sheep</b>.${x.x?'<br><br>'+x.x:''}</div>
+  <p class="flav">${x.f}</p>
+  <label>Amount (printed on the board)</label><input id="amt" type="number" inputmode="numeric" value="${remembered(x.k,x.d)}">
+  <button class="btn" id="go">Pay</button>`,b=>{
+    const q=s=>b.querySelector(s);
+    q('#go').onclick=()=>{const a=int(q('#amt').value);if(!a)return toast('Enter the amount');commit(`${p.name}: ${x.n} ${money(a)}`,()=>{remember(x.k,a);p.cash-=a})};
+  });
+}
+
+function mMortgage(){
+  const p=P();const n=pens(p);const ok=n<=8;const mt=mortTotal(p);
+  const rows=p.paddocks.map((d,i)=>`
+    <div class="pad"><div class="swatch ${d.t}"></div>
+      <div class="grow"><b>Paddock ${i+1}</b> · ${TNAME[d.t]}<div class="muted">${d.m?`Mortgaged for ${money(d.m)}`:`Worth ${money(MORT[d.t])}`}</div></div>
+      ${d.m?`<button class="btn small" data-r="${i}">Redeem ${money(d.m*1.1)}</button>`:`<button class="btn small" data-m="${i}" ${ok?'':'disabled'}>Borrow ${money(MORT[d.t])}</button>`}
+    </div>`).join('');
+  openModal('Mortgage',`
+  <div class="rule"><ul>
+    <li>Only once you're down to <b>8 pens or fewer</b>.</li>
+    <li>Per paddock: Natural <b>$100</b>, Improved <b>$250</b>, Irrigated <b>$750</b>.</li>
+    <li>Mortgaged paddocks can still be fully stocked.</li>
+    <li><b>10% interest</b> on the amount borrowed is paid every Wool Sale.</li>
+    <li>Redeem by paying back the loan <b>plus 10%</b>. All mortgages must be cleared to win.</li></ul></div>
+  ${ok?'':`<div class="warn">You have ${n} pens — sell down to 8 or fewer before you can mortgage.</div>`}
+  ${mt?`<div class="card">Owing <b>${money(mt)}</b> · interest each Wool Sale <b>${money(mt*0.1)}</b></div>`:''}
+  <div class="card">${rows}</div>`,b=>{
+    b.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{const i=+x.dataset.m;const v=MORT[p.paddocks[i].t];commit(`${p.name} mortgaged paddock ${i+1} (+${money(v)})`,()=>{p.paddocks[i].m=v;p.cash+=v});mMortgage()});
+    b.querySelectorAll('[data-r]').forEach(x=>x.onclick=()=>{const i=+x.dataset.r;const v=p.paddocks[i].m*1.1;commit(`${p.name} redeemed paddock ${i+1} (${money(v)})`,()=>{p.paddocks[i].m=0;p.cash-=v});mMortgage()});
+  });
+}
+
+function mEmergency(){
+  const p=P();
+  openModal('Emergency Sale',`
+  <div class="rule">Short of cash? You may sell pens straight to the Bank for <b>$400 each</b>. Sheep come off your lowest-grade pasture first. Once you're down to 8 pens, mortgages open up too.</div>
+  <label>Pens to sell (you have ${pens(p)})</label><input id="n" type="number" inputmode="numeric">
+  <div class="res" id="res"></div><div class="err" id="err"></div><button class="btn" id="go">Sell</button>`,b=>{
+    const q=s=>b.querySelector(s);
+    function calc(){const n=int(q('#n').value);q('#res').innerHTML=resTable([[`${n} pens × $400`,money(n*400)]],'Bank pays you',n*400);q('#err').textContent=n>pens(p)?"You don't have that many pens.":'';q('#go').disabled=!n||n>pens(p)}
+    b.addEventListener('input',calc);calc();
+    q('#go').onclick=()=>{const n=int(q('#n').value);commit(`${p.name} emergency sale ${n} pens (${money(n*400)})`,()=>{removePens(p,n,ALL);p.cash+=n*400})};
+  });
+}
+
+function mCash(){
+  const p=P();const others=S.players.map((q,i)=>({q,i})).filter(o=>o.i!==meIdx());
+  openModal('Cash In / Out',`
+  <div class="rule">For anything the other buttons don't cover — a deal between players, a correction, or a Tucker Bag card.</div>
+  <label>Amount</label><input id="amt" type="number" inputmode="numeric">
+  <div class="row" style="gap:8px"><button class="btn" id="in" style="flex:1">From Bank</button><button class="btn alt" id="out" style="flex:1">To Bank</button></div>
+  ${others.length?`<label>Pay another player</label><select id="to">${others.map(o=>`<option value="${o.i}">${esc(o.q.name)}</option>`).join('')}</select><button class="btn alt" id="pay">Pay player</button>`:''}`,b=>{
+    const q=s=>b.querySelector(s);const v=()=>int(q('#amt').value);
+    q('#in').onclick=()=>{if(!v())return toast('Enter an amount');const a=v();commit(`${p.name} +${money(a)} from Bank`,()=>{p.cash+=a})};
+    q('#out').onclick=()=>{if(!v())return toast('Enter an amount');const a=v();commit(`${p.name} −${money(a)} to Bank`,()=>{p.cash-=a})};
+    if(q('#pay'))q('#pay').onclick=()=>{if(!v())return toast('Enter an amount');const a=v();const o=S.players[+q('#to').value];commit(`${p.name} paid ${o.name} ${money(a)}`,()=>{p.cash-=a;o.cash+=a})};
+  });
+}
+
+function mWin(){
+  const p=P();
+  const irr=p.paddocks.filter(d=>d.t==='irr').length;const full=p.paddocks.filter(d=>d.t==='irr'&&d.pens===6).length;const mt=mortTotal(p);
+  const c=(ok,t)=>`<div class="pad"><span style="font-size:20px">${ok?'✅':'⬜'}</span><div class="grow">${t}</div></div>`;
+  const won=irr===5&&full===5&&!mt;
+  openModal('Win Check',`
+  <div class="card">
+    ${c(irr===5,`All 5 paddocks Irrigated (${irr}/5)`)}
+    ${c(full===5,`Each stocked with 6 pens — 6,000 sheep (${pens(p,['irr'])}/30 pens on Irrigated)`)}
+    ${c(!mt,mt?`All mortgages redeemed (owing ${money(mt*1.1)} to clear)`:'No mortgages')}
+  </div>
+  ${won?'<div class="warn" style="font-size:18px;text-align:center">🏆 <b>'+esc(p.name)+' is the Wealthy Squatter!</b></div>':`<div class="rule">Still to go: ${[(5-irr)?`${5-irr} paddock${5-irr>1?'s':''} to irrigate`:'',(30-pens(p,['irr']))>0?`${30-pens(p,['irr'])} pens to stock`:'',mt?'mortgages to clear':''].filter(Boolean).join(', ')}.</div>`}`);
+}
+
+/* ---------- Station tab ---------- */
+function renderStation(){
+  const p=P();
+  const pads=p.paddocks.map((d,i)=>`
+    <div class="pad"><div class="swatch ${d.t}"></div>
+      <div class="grow"><select data-t="${i}" style="padding:6px">${ALL.map(t=>`<option value="${t}" ${d.t===t?'selected':''}>${TNAME[t]}</option>`).join('')}</select>
+      <div class="muted">${d.pens}/${CAP[d.t]} pens${d.m?` · mortgaged ${money(d.m)}`:''}</div></div>
+      <div class="stepper"><button data-dn="${i}">−</button><span>${d.pens}</span><button data-up="${i}">+</button></div>
+    </div>`).join('');
+  $('#main').innerHTML=`
+  <h2>${esc(p.name)} — ${esc(p.station)}</h2>
+  <div class="card">
+    <div class="row"><div class="grow"><b>Cash</b><div class="muted">Tap to correct</div></div><input id="cash" type="number" inputmode="numeric" value="${Math.round(p.cash)}" style="width:140px"></div>
+  </div>
+  <div class="card">${pads}
+    <div class="muted" style="margin-top:6px">${pens(p)} pens · capacity ${capOf(p)} · ${(pens(p)*200).toLocaleString()} sheep. Manual edits here don't touch cash.</div></div>
+  <div class="card">
+    <label class="chk"><input type="checkbox" data-f="drought" ${p.drought?'checked':''}> 🌵 In Local Drought</label>
+    <label class="chk"><input type="checkbox" data-f="bore" ${p.bore?'checked':''}> 💧 Bore dried up (no Irrigated restock)</label>
+    <label class="chk"><input type="checkbox" data-f="hay" ${p.hay?'checked':''}> 🌾 Haystack</label>
+    <label class="chk"><input type="checkbox" data-b="worm" ${p.bonus.worm?'checked':''}> Worm Control icon</label>
+    <label class="chk"><input type="checkbox" data-b="weeds" ${p.bonus.weeds?'checked':''}> Weeds & Insects icon</label>
+    <label class="chk"><input type="checkbox" data-b="fert" ${p.bonus.fert?'checked':''}> Fertilised Pasture icon</label>
+    <div class="hint">In Play mode the drought and bore bans clear themselves after a full lap. Using a real board? Untick them when you get back round.</div>
+  </div>
+  <h2>Stud rams</h2>
+  <div class="card">${RAMS.map((r,j)=>`<div class="pad"><div class="grow"><b>${r.n}</b><div class="muted">Stud fee ${money(r.fee)}</div></div><select data-ram="${j}" style="width:45%"><option value="">Bank</option>${S.players.map((q,i)=>`<option value="${i}" ${ownerOf(r)===i?'selected':''}>${esc(q.name)}</option>`).join('')}</select></div>`).join('')}</div>
+  <h2>All stations</h2>
+  <div class="card">${S.players.map((q,i)=>`<div class="pad"><div class="grow"><b>${esc(q.name)}</b> <span class="muted">${esc(q.station)}</span><div class="muted">${money(q.cash)} · ${pens(q)} pens · ${q.paddocks.filter(d=>d.t==='irr').length}/5 irrigated · ${rc(q)} rams ${q.drought?'· 🌵':''}${q.hay?' · 🌾':''}</div></div></div>`).join('')}</div>
+  <h2>Game log</h2>
+  <div class="card log">${S.log.length?S.log.slice(0,40).map(l=>`<div>${esc(l.d)}</div>`).join(''):'<div>Nothing yet.</div>'}</div>`;
+  const m=$('#main');const edit=fn=>{snapshot();fn();save();render()};
+  m.querySelector('#cash').onchange=e=>edit(()=>{p.cash=+e.target.value||0});
+  m.querySelectorAll('[data-t]').forEach(s=>s.onchange=()=>edit(()=>{const d=p.paddocks[+s.dataset.t];d.t=s.value;d.pens=Math.min(d.pens,CAP[d.t])}));
+  m.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>edit(()=>{const d=p.paddocks[+b.dataset.up];if(d.pens<CAP[d.t])d.pens++}));
+  m.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>edit(()=>{const d=p.paddocks[+b.dataset.dn];if(d.pens>0)d.pens--}));
+  m.querySelectorAll('[data-f]').forEach(c=>c.onchange=()=>edit(()=>{p[c.dataset.f]=c.checked;if(c.dataset.f==='drought')p.dLeft=44;if(c.dataset.f==='bore')p.bLeft=44}));
+  m.querySelectorAll('[data-b]').forEach(c=>c.onchange=()=>edit(()=>{p.bonus[c.dataset.b]=c.checked}));
+  m.querySelectorAll('[data-ram]').forEach(s=>s.onchange=()=>edit(()=>{const r=RAMS[+s.dataset.ram];if(s.value==='')delete S.ramOwner[r.n];else S.ramOwner[r.n]=+s.value}));
+}
+
+/* ---------- Rules tab ---------- */
+function renderRules(){
+  const R=[
+    ['Object','First to have <b>all five paddocks Irrigated</b>, each carrying <b>6 pens</b> (6,000 sheep), with <b>every mortgage redeemed</b>, is the Wealthy Squatter. Nobody gets knocked out — everyone plays to the end.'],
+    ['Setup',`<ul><li>Each player picks a station: five Natural Pasture paddocks with 3 pens each — 15 pens, 3,000 sheep. One pen token = 200 sheep.</li><li>Starting cash per your rule book ($2,000 standard, $6,000 for a faster game).</li><li>Everyone starts on Wool Sale. Highest roll goes first.</li><li><b>You Are Visiting Town:</b> miss your next throw.</li></ul>`],
+    ['Your turn',`<ul><li>Buy any improvements <b>first</b>, before rolling.</li><li>Roll two dice, move clockwise, deal with the space.</li><li>One roll only — doubles don't roll again. Pieces can share spaces.</li></ul>`],
+    ['Pasture',`<ul><li><b>Natural</b> — 3 pens (600 sheep).</li><li><b>Improved</b> — 5 pens (1,000 sheep), $500.</li><li><b>Irrigated</b> — 6 pens (1,200 sheep), $1,500. All five must be Improved first.</li><li>No improving during drought. Empty paddocks can be upgraded.</li></ul>`],
+    ['Stock Sale',`<ul><li>Buy, sell or pass. Declare pens first, then turn the card for the price.</li><li>Max 15 pens per visit. You can't overstock your pasture.</li><li>Bonus icons +20% each on selling price, then returned.</li></ul>`],
+    ['Wool Sale',`<ul><li>Paid each time you pass it — chart value for your pens.</li><li>+$25 per pen for each Stud Ram owned.</li><li>No sheep (rams only) = no cheque.</li><li>Pay 10% interest on mortgages here.</li></ul>`],
+    ['Bonus icons',`Worm Control Programme ($20/pen at Drench), Weeds & Insects ($100), Fertiliser ($250). Each gives +20% on your next sale — forced sales included — and they stack.`],
+    ['Local Drought',`<ul><li>Sell half your Natural + Improved pens (round up): $200/pen, or market price with a haystack.</li><li>Lasts a full lap, or until rain. Landing on drought again extends it, no second sale.</li><li>No restocking Natural/Improved, no improvements. Extra Natural/Improved sheep sell at half price at Stock Sales.</li></ul>`],
+    ['Bore Dries Up','Irrigated owners only. Sell half your Irrigated pens (round up): $300/pen, or $500 with a haystack (returned). No Irrigated restocking for a lap or until Local/General Rain.'],
+    ['Haystacks','Buy at Haymaking Season: $500 ($1,000 in drought). One at a time. Sell back for $350 any time.'],
+    ['Stud Rams',`<ul><li>Elmsford Park Rex $50 · Lachlan Lad $50 · King of Warramboo $100 · Winton Boy II $50 · Mitchell's Pride $75.</li><li>First to land may buy for $800 (board price); otherwise it's auctioned.</li><li>Others landing pay the printed Stud Fee to the owner.</li><li>Stud Ram Dies: lose your highest-fee ram.</li><li>Sell back to Bank for $400 any time.</li></ul>`],
+    ['Costs','Per-pen spaces (dipping, fly-strike, footrot, liver fluke, pulpy kidney, shearing) charge the printed amount per pen owned. Flat spaces (flood, control of pests, fencing, water drilling, weeds, fertiliser) are paid whether you have sheep or not.'],
+    ['Short of cash','Sell pens to the Bank at $400 each. Once at 8 pens or fewer, mortgage paddocks: Natural $100, Improved $250, Irrigated $750. Repay loan + 10% to redeem.'],
+    ['Advanced game (2–3 players)',`<ul><li>2 players: three stations each. 3 players: $4,000 and two stations each.</li><li>15-pen Stock Sale limit applies per station. Tucker Bag hits every station.</li><li>Fertiliser $250 per station; one haystack per station.</li><li>Finish all your stations to win; completed stations are retired.</li></ul>`],
+  ];
+  $('#main').innerHTML=`<h2>Quick reference</h2>${R.map(r=>`<details><summary>${r[0]}</summary><div class="in">${r[1]}</div></details>`).join('')}
+  <p class="muted">Dollar amounts for cards, the Wool chart and printed board costs vary between editions, so the app asks for the number off your board.</p>
+  <h2>Game</h2>
+  <button class="btn alt" id="addp">Rename players</button>
+  <button class="btn alt" id="newg" style="color:var(--bad)">New game</button>`;
+  if(ON){$('#addp').remove();const ng=$('#newg');ng.textContent='Leave online game';ng.onclick=()=>{if(ng.dataset.c)leaveOnline();else{ng.dataset.c=1;ng.textContent='Tap again to leave (rejoin later with the same name)'}};return}
+  $('#addp').onclick=()=>{openModal('Rename players',S.players.map((q,i)=>`<label>Player ${i+1}</label><input type="text" id="rn${i}" value="${esc(q.name)}">`).join('')+'<button class="btn" id="go">Save</button>',b=>{b.querySelector('#go').onclick=()=>{snapshot();S.players.forEach((q,i)=>{q.name=b.querySelector('#rn'+i).value.trim()||q.name});save();closeModal()}})};
+  const ng=$('#newg');ng.onclick=()=>{if(ng.dataset.c){S=null;undoStack=[];try{localStorage.removeItem(LS)}catch(e){}tab='actions';render()}else{ng.dataset.c=1;ng.textContent='Tap again to wipe this game'}};
+}
+
+/* ================= PLAY MODE (board) ================= */
+const PPx=(k,e)=>{const x=PERPEN.find(y=>y.k===k);return{n:x.s,e,a:'$'+remembered(x.k,x.d)+'/pen',c:'cl',go:()=>mPerPen(x),amt:x}};
+const FLx=(k,e,c)=>{const x=FLAT.find(y=>y.k===k);return{n:x.s,e,a:'Pay $'+Number(remembered(x.k,x.d)).toLocaleString(),c:c||'cl',go:()=>mFlat(x),amt:x}};
+const RAMx=i=>({n:'Stud Ram',e:'🐏',a:RAMS[i].n+' · fee $'+RAMS[i].fee,c:'cy',go:()=>mStud(i),ram:i});
+const SP={
+  wool:{n:'Wool Sale',e:'💰',a:'Start · collect',c:'cw',go:()=>mWool()},
+  stock:{n:'Stock Sale',e:'🐑',c:'cs',go:()=>mStockSale()},
+  tucker:{n:'Tucker Bag',e:'🎒',c:'ct',go:()=>mTucker()},
+  bore:{n:'Bore Dries Up',e:'🏜️',c:'ch',go:()=>mBore()},
+  drought:{n:'Local Drought',e:'🌵',c:'ch',go:()=>mDrought()},
+  rain:{n:'Local Rain',e:'🌧️',c:'cr',go:()=>mRain()},
+  dies:{n:'Stud Ram Dies',e:'☠️',a:'Plant poisoning',c:'ch',go:()=>mStudDies()},
+  town:{n:'Visiting Town',e:'🏙️',a:'Miss one throw',c:'cl',go:()=>mTown()},
+  drench:{n:'Drench for Worms',e:'💉',a:'$10/pen · prog. $20',c:'cb',go:()=>mDrench()},
+  spray:{n:'Spray Weeds & Insects',e:'🌿',a:'$100 · +20%',c:'cb',go:()=>mBonusFlat('weeds','Spray for Weeds & Insects',100,'Weeds cut carrying capacity and seeds spoil the fleece; insects eat the feed.')},
+  fert:{n:'Fertilise Pastures',e:'🌱',a:'$250 · +20%',c:'cb',go:()=>mBonusFlat('fert','Pay Cost of Fertiliser',250,'Super-phosphate lifts pasture growth — better feed, better wool.')},
+};
+const H=o=>Object.assign({},o,{hay:true});
+function buildBoard(){return [
+  SP.wool,SP.stock,PPx('dip','🛁'),RAMx(0),SP.tucker,SP.bore,SP.town,SP.town,SP.drench,SP.tucker,FLx('flood','🌊','ch'),SP.tucker,
+  SP.stock,PPx('fly','🪰'),FLx('pests','🐇'),SP.stock,PPx('footrot','🦶'),SP.stock,RAMx(1),SP.tucker,FLx('fence','🚧'),SP.spray,SP.drought,
+  PPx('fluke','🐌'),SP.tucker,SP.stock,RAMx(2),SP.rain,SP.stock,PPx('pulpy','💊'),RAMx(3),SP.tucker,SP.stock,SP.dies,
+  FLx('drill','⛏️'),SP.tucker,SP.stock,H(SP.fert),H(SP.stock),H(RAMx(4)),H(PPx('shear','✂️')),H(SP.tucker),H(SP.stock),SP.drought];}
+const NSP=44;
+function cellXY(i){if(i<=11)return[11-i,11];if(i<=22)return[0,11-(i-11)];if(i<=33)return[i-22,0];return[11,i-33]}
+const cellCenter=i=>{const[x,y]=cellXY(i);return[x*50+25,y*50+25]};
+const OFF=[[-11,-9],[11,-9],[-11,11],[11,11],[0,-9],[0,11]];
+let busy=false,mq=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fitScale=()=>{const w=$('#bwrap');return w?w.clientWidth/600:1};
+function setView(s,cx,cy,instant){
+  const w=$('#bwrap'),b=$('#board');if(!w||!b)return;const W=w.clientWidth;let tx=0,ty=0;
+  if(s>W/600+0.001){tx=W/2-cx*s;ty=W/2-cy*s;tx=Math.min(0,Math.max(W-600*s,tx));ty=Math.min(0,Math.max(W-600*s,ty))}
+  if(instant){b.style.transition='none';b.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;void b.offsetWidth;b.style.transition=''}
+  else b.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+}
+let dispPos={};
+function placeTokens(){
+  const g={};S.players.forEach((q,i)=>{const k=(dispPos[i]!=null?dispPos[i]:q.pos)||0;(g[k]=g[k]||[]).push(i)});
+  Object.keys(g).forEach(pos=>{const[x,y]=cellXY(+pos);const ids=g[pos];ids.forEach((id,k)=>{const o=ids.length===1?[0,7]:OFF[k%6];const t=$('#tok'+id);if(t){t.style.left=(x*50+25+o[0]-8)+'px';t.style.top=(y*50+25+o[1]-8)+'px'}})});
+}
+function centreSVG(){
+  const R=215,cx=250,cy=250;
+  const hex=r=>[...Array(6)].map((_,k)=>{const a=(-90+60*k)*Math.PI/180;return(cx+r*Math.cos(a)).toFixed(1)+','+(cy+r*Math.sin(a)).toFixed(1)}).join(' ');
+  const spokes=[...Array(6)].map((_,k)=>{const a=(-90+60*k)*Math.PI/180;return`<line x1="${cx}" y1="${cy}" x2="${cx+R*Math.cos(a)}" y2="${cy+R*Math.sin(a)}" stroke="#fff4d6" stroke-width="3"/>`}).join('');
+  const names=[['Coolibah Creek',-60],['Wanbanalong',0],['Emu Plains',60],['Coorumbene',120],['Warramboo',180],['Mt Mitchell',240]];
+  const lab=names.map(([n,m])=>{const a=m*Math.PI/180;let rot=m+90;rot=((rot+180)%360+360)%360-180;if(rot>90)rot-=180;if(rot<-90)rot+=180;
+    const tr=(r,t,cls)=>`<text x="${(cx+r*Math.cos(a)).toFixed(1)}" y="${(cy+r*Math.sin(a)).toFixed(1)}" transform="rotate(${rot} ${(cx+r*Math.cos(a)).toFixed(1)} ${(cy+r*Math.sin(a)).toFixed(1)})" class="${cls}">${t}</text>`;
+    const owners=S.players.map((q,i)=>({q,i})).filter(o=>o.q.station===n);
+    return tr(R*0.866*0.88,esc(n.toUpperCase()),'sl')+owners.map((o,k)=>tr(R*0.866*(0.62-k*0.1),esc(o.q.name),'pl" fill="'+COLORS[o.i])).join('');}).join('');
+  return `<svg class="centre" viewBox="0 0 500 500"><polygon points="${hex(R)}" fill="#2f7cb3"/><polygon points="${hex(R*0.77)}" fill="#5e9634"/><polygon points="${hex(R*0.54)}" fill="#d7892a"/><polygon points="${hex(R*0.33)}" fill="#fff4d6"/>${spokes}<polygon points="${hex(R*0.33)}" fill="#fff4d6"/>${lab}
+  <text x="250" y="252" class="logo">SQUATTER</text><text x="250" y="270" class="sub">tap any square for its rules</text></svg>`;
+}
+function renderBoard(){
+  const p=TP();const B=buildBoard();
+  const cells=B.map((c,i)=>{const[x,y]=cellXY(i);return`<div class="cell ${c.c}${c.hay?' hay':''}${i===(p.pos||0)?' cur':''}" data-i="${i}" style="left:${x*50}px;top:${y*50}px"><div class="e">${c.e}</div><div class="n">${c.n}</div>${c.a?`<div class="a">${esc(c.a)}</div>`:''}</div>`}).join('');
+  const toks=S.players.map((q,i)=>`<div class="tok" id="tok${i}" style="background:${COLORS[i]}">${esc((q.name.trim()[0]||'?').toUpperCase())}</div>`).join('');
+  $('#main').innerHTML=`<div id="bwrap"><div id="board"><div class="mid">${centreSVG()}</div>${cells}${toks}</div></div><div class="card" id="ctl" style="margin-top:10px"></div>`;
+  placeTokens();setView(fitScale(),0,0,true);
+  $('#board').querySelectorAll('.cell').forEach(el=>el.onclick=()=>{if(!busy)B[+el.dataset.i].go()});
+  drawControls();
+}
+const FACES='⚀⚁⚂⚃⚄⚅';
+function drawControls(){
+  const c=$('#ctl');if(!c)return;const p=TP();const B=buildBoard();const here=B[p.pos||0];
+  const dot=`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${COLORS[S.active]};vertical-align:-1px"></span>`;
+  if(ON&&S.active!==meIdx()){
+    c.innerHTML=`<div class="row"><div class="grow">${dot} <b>${esc(p.name)}'s turn</b><div class="muted">${S.moved?`${S.lastLabel?'Rolled '+S.lastLabel:'Moved '+S.lastN} → ${here.n}`:'Waiting for them to roll…'}</div></div></div>
+    <div class="hint" style="text-align:center;margin-top:8px">The board moves on its own. Actions, Station and Landed on all work for you while you wait.</div>
+    ${ON.host?`<button class="btn alt" id="hskip">Skip ${esc(p.name)}'s turn (host)</button>`:''}`;
+    if(c.querySelector('#hskip'))c.querySelector('#hskip').onclick=()=>{snapshot();S.log.unshift({t:Date.now(),d:`Host skipped ${p.name}'s turn`});nextPlayer()};
+    return;
+  }
+  if(!S.moved){
+    c.innerHTML=`<div class="row"><div class="grow">${dot} <b>${esc(p.name)}'s turn${ON?' — you!':''}</b><div class="muted">On ${here.n}${p.drought?` · 🌵 drought, ${p.dLeft??44} squares to go`:''}${p.bore?` · 💧 bore ban, ${p.bLeft??44} to go`:''}</div></div><button class="btn small alt" id="imp">Improve first</button></div>
+    ${p.miss?`<div class="warn">${esc(p.name)} is in town and misses this throw.</div><button class="btn" id="skip">Skip turn ▶</button>`:`
+    <div class="dice"><span id="d1">${FACES[(S.lastDice||[1,1])[0]-1]}</span><span id="d2">${FACES[(S.lastDice||[1,1])[1]-1]}</span></div>
+    <button class="btn" id="roll">🎲 Roll the dice</button>
+    <div class="hint" style="text-align:center;margin-top:10px">Using real dice? Tap the total:</div>
+    <div class="nums">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`}`;
+    c.querySelector('#imp').onclick=()=>mImprove();
+    if(c.querySelector('#skip'))c.querySelector('#skip').onclick=()=>{snapshot();p.miss=false;S.log.unshift({t:Date.now(),d:`${p.name} missed a throw (town)`});nextPlayer()};
+    if(c.querySelector('#roll'))c.querySelector('#roll').onclick=rollDice;
+    c.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>move(+b.dataset.n,''));
+  }else{
+    const nx=nextIdx();
+    c.innerHTML=`<div>${dot} <b>${esc(p.name)}</b> ${S.lastLabel?`rolled <b>${S.lastLabel}</b>`:`moved <b>${S.lastN}</b>`} → <b>${here.n}</b></div>
+    <button class="btn alt" id="again">Open ${here.n} again</button>
+    <button class="btn" id="next">Next player ▶ ${esc(S.players[nx].name)}</button>`;
+    c.querySelector('#again').onclick=()=>here.go();
+    c.querySelector('#next').onclick=()=>nextPlayer();
+  }
+}
+const nextIdx=()=>(S.active+1)%S.players.length;
+function nextPlayer(){
+  let guard=0;S.active=nextIdx();
+  while(TP().miss&&guard++<S.players.length){const q=TP();q.miss=false;S.log.unshift({t:Date.now(),d:`${q.name} missed a throw (town)`});toast(`${q.name} misses this throw (in town)`);S.active=nextIdx()}
+  S.moved=false;save();render();
+}
+async function rollDice(){
+  if(busy)return;busy=true;const d1=$('#d1'),d2=$('#d2');
+  for(let k=0;k<9;k++){d1.textContent=FACES[Math.floor(Math.random()*6)];d2.textContent=FACES[Math.floor(Math.random()*6)];await sleep(70)}
+  const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6);
+  d1.textContent=FACES[a-1];d2.textContent=FACES[b-1];S.lastDice=[a,b];await sleep(350);busy=false;
+  move(a+b,`${a} + ${b} = ${a+b}`);
+}
+async function animateSteps(i,from,n){
+  const bd=$('#board');if(!bd)return;const s=fitScale()*3;
+  dispPos[i]=from;placeTokens();setView(s,...cellCenter(from));await sleep(700);
+  bd.classList.add('fast');let pos=from;
+  for(let k=0;k<n;k++){
+    bd.querySelectorAll('.cell.cur').forEach(e=>e.classList.remove('cur'));
+    pos=(pos+1)%NSP;dispPos[i]=pos;placeTokens();
+    const t=$('#tok'+i);if(t){t.classList.remove('hop');void t.offsetWidth;t.classList.add('hop')}
+    const ce=bd.querySelector(`.cell[data-i="${pos}"]`);if(ce)ce.classList.add('cur');
+    setView(s,...cellCenter(pos));await sleep(320);
+  }
+  bd.classList.remove('fast');await sleep(800);setView(fitScale(),0,0);await sleep(650);delete dispPos[i];
+}
+async function move(n,label){
+  if(busy)return;const i=S.active;if(ON&&i!==meIdx())return;
+  busy=true;snapshot();
+  const p=S.players[i],from=p.pos||0,B=buildBoard(),fin=(from+n)%NSP,passed=from+n>=NSP&&fin!==0;
+  const notes=[];
+  if(p.drought){p.dLeft=(p.dLeft??NSP)-n;if(p.dLeft<=0){p.drought=false;notes.push('drought over')}}
+  if(p.bore){p.bLeft=(p.bLeft??NSP)-n;if(p.bLeft<=0){p.bore=false;notes.push('bore ban lifted')}}
+  p.pos=fin;S.moved=true;S.lastN=n;S.lastLabel=label;
+  S.lastMove={seq:((S.lastMove&&S.lastMove.seq)||0)+1,idx:i,from,n};if(ON)ON.seenMove=S.lastMove.seq;
+  const sp=B[fin];
+  S.log.unshift({t:Date.now(),d:`${p.name} ${label?'rolled '+label:'moved '+n} → ${sp.n}${passed?' (passed Wool Sale)':''}`});
+  save();
+  const c=$('#ctl');if(c)c.innerHTML=`<div style="text-align:center;font-weight:700">${esc(p.name)} moves ${n}…</div>`;
+  await animateSteps(i,from,n);
+  busy=false;render();
+  if(notes.length)toast(`${p.name}: ${notes.join(' & ')} — full lap done`);
+  mq=[];if(passed)mq.push(()=>mWool());mq.push(sp.go);if(sp.hay&&!p.hay)mq.push(()=>mHay());
+  mq.shift()();
+}
+async function animateRemote(lm){
+  if(busy)return;busy=true;const q=S.players[lm.idx];
+  const c=$('#ctl');if(c)c.innerHTML=`<div style="text-align:center;font-weight:700">${esc(q.name)} moves ${lm.n}…</div>`;
+  await animateSteps(lm.idx,lm.from,lm.n);
+  busy=false;render();flushPending();
+}
+window.addEventListener('resize',()=>{if(tab==='board'&&!busy)setView(fitScale(),0,0,true)});
+function normalize(){
+  if(!S)return;S.ramOwner=S.ramOwner||{};
+  S.players.forEach((p,i)=>{p.pos=p.pos||0;if(p.rams){let n=p.rams;for(const r of RAMS){if(n<=0)break;if(S.ramOwner[r.n]==null){S.ramOwner[r.n]=i;n--}}}delete p.rams});
+}
+normalize();
+
+/* ================= ONLINE ================= */
+const API=/(^|\.)directcompare\.dev$/.test(location.hostname)?'https://squatter-online.onrender.com':'';
+let ON=null,ROOM=null,onlineOK=false,pendingRoom=null,pushing=false,dirty=false,es=null;
+const SESS='squatterAssist.session';
+async function api(path,data){
+  try{const r=await fetch(API+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});
+    let j={};try{j=await r.json()}catch(e){}j.ok=r.ok;j.status=r.status;return j}
+  catch(e){return{ok:false,status:0,error:'No connection'}}
+}
+function saveSess(){try{localStorage.setItem(SESS,JSON.stringify({code:ON.code,pid:ON.pid,name:ON.name}))}catch(e){}}
+function cacheRoom(){if(!ON||!ROOM)return;try{localStorage.setItem(LS+'.room.'+ON.code,JSON.stringify({started:ROOM.started,cash:ROOM.cash,lobby:ROOM.lobby,state:S,v:ON.v}))}catch(e){}}
+function idxFromName(){ON.idx=S?S.players.findIndex(p=>p.name.toLowerCase()===ON.name.toLowerCase()):-1}
+const modalOpen=()=>$('#modal').classList.contains('open');
+function goOnline(s){
+  ON={code:s.code,pid:s.pid,name:s.name,v:0,myV:-1,idx:-1,seenMove:0,host:false};
+  S=null;ROOM=null;undoStack=[];pendingRoom=null;tab='board';saveSess();
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  connect();render();
+}
+function connect(){
+  if(es)es.close();
+  es=new EventSource(API+'/api/events?code='+ON.code);
+  es.onmessage=e=>{try{applyRoom(JSON.parse(e.data))}catch(x){console.error(x)}};
+  es.addEventListener('gone',()=>{es.close();es=null;recover()});
+}
+async function recover(){
+  let cache=null;try{cache=JSON.parse(localStorage.getItem(LS+'.room.'+ON.code))}catch(e){}
+  if(cache){
+    const r=await api('/api/restore',{code:ON.code,name:ON.name,room:cache});
+    if(r.ok){ON.pid=r.pid;saveSess();connect();toast('Game restored from this phone');return}
+    if(r.status===409){const j=await api('/api/join',{code:ON.code,name:ON.name});if(j.ok){ON.pid=j.pid;saveSess();connect();return}}
+  }
+  toast('That game has ended or expired');leaveOnline();
+}
+function applyRoom(room){
+  if(!ON)return;
+  const first=!ROOM;ROOM=room;ON.host=!!room.host&&room.host.toLowerCase()===ON.name.toLowerCase();
+  if(!room.started){if(!modalOpen())render();return}
+  if(S&&!first&&room.v<=ON.v)return;
+  if(busy||pushing||dirty||modalOpen()){pendingRoom=room;return}
+  const had=!!S;S=room.state;ON.v=room.v;normalize();idxFromName();undoStack=[];cacheRoom();
+  const lm=S.lastMove,seen=ON.seenMove;ON.seenMove=lm?lm.seq:0;
+  render();
+  if(had&&lm&&lm.seq>seen&&lm.idx!==meIdx()&&tab==='board')animateRemote(lm);
+}
+function flushPending(){if(pendingRoom&&!busy&&!pushing&&!dirty&&!modalOpen()){const r=pendingRoom;pendingRoom=null;applyRoom(r)}}
+function schedulePush(){if(!ON||!ROOM||!ROOM.started||!S)return;dirty=true;if(!pushing)doPush()}
+async function doPush(){
+  pushing=true;
+  while(dirty){
+    dirty=false;
+    const r=await api('/api/state',{code:ON.code,pid:ON.pid,v:ON.v,state:S});
+    if(r.ok){ON.v=r.v;ON.myV=r.v;cacheRoom()}
+    else if(r.status===409&&r.room){ROOM=r.room;S=r.room.state;ON.v=r.room.v;ON.seenMove=S.lastMove?S.lastMove.seq:0;normalize();idxFromName();undoStack=[];dirty=false;cacheRoom();if(!busy&&!modalOpen())render();toast('Someone changed the game at the same moment — please redo your last step')}
+    else if(r.status===403){const j=await api('/api/join',{code:ON.code,name:ON.name});if(j.ok){ON.pid=j.pid;saveSess()}dirty=true;await sleep(300)}
+    else if(r.status===404){pushing=false;dirty=false;await recover();return}
+    else{toast('Connection lost — retrying…');await sleep(2500);dirty=true}
+  }
+  pushing=false;flushPending();
+}
+function leaveOnline(){
+  if(es)es.close();es=null;ON=null;ROOM=null;pendingRoom=null;undoStack=[];
+  try{localStorage.removeItem(SESS)}catch(e){}
+  S=load();normalize();tab='board';render();
+}
+function renderLobby(){
+  const link=location.origin+location.pathname+'?join='+ROOM.code;const n=ROOM.lobby.length;
+  $('#app').innerHTML=`<main style="padding-bottom:30px">
+  <h1 style="margin:10px 2px 12px">🐑 Squatter <span style="color:var(--accent)">Online</span></h1>
+  <div class="card" style="text-align:center"><div class="muted">Game code</div>
+    <div style="font-size:46px;font-weight:900;letter-spacing:8px;margin:2px 0">${ROOM.code}</div>
+    <div class="hint">Everyone else opens this site, taps <b>Join a game</b> and enters the code — or send them this link:</div>
+    <div style="word-break:break-all;font-size:14px;margin:8px 0">${esc(link)}</div>
+    <button class="btn alt" id="copy">Copy link</button></div>
+  <div class="card"><b>Players (${n}/6)</b>
+    ${ROOM.lobby.map((p,i)=>`<div class="pad"><span style="width:16px;height:16px;border-radius:50%;background:${COLORS[i]};flex:none"></span><div class="grow"><b>${esc(p.name)}</b>${p.name===ROOM.host?' ⭐ host':''}${p.name.toLowerCase()===ON.name.toLowerCase()?' (you)':''}<div class="muted">${esc(p.station)}</div></div></div>`).join('')}
+    <div class="muted" style="margin-top:6px">Starting cash ${money(ROOM.cash)} each</div></div>
+  ${ON.host?`<button class="btn" id="start" ${n<2?'disabled':''}>${n<2?'Waiting for at least one more player…':'Start game with '+n+' players'}</button>`:`<div class="rule" style="text-align:center">Waiting for ${esc(ROOM.host)} to start the game…</div>`}
+  <button class="btn alt" id="leave">Leave</button></main>`;
+  $('#copy').onclick=()=>{try{navigator.clipboard.writeText(link).then(()=>toast('Link copied'),()=>toast('Copy it from the screen'))}catch(e){toast('Copy it from the screen')}};
+  $('#leave').onclick=async()=>{await api('/api/leave',{code:ON.code,pid:ON.pid});leaveOnline()};
+  const st=$('#start');if(st)st.onclick=async()=>{
+    st.disabled=true;
+    const players=ROOM.lobby.map(l=>newPlayer(l.name,l.station,ROOM.cash));
+    const state={players,active:0,log:[{t:Date.now(),d:'Game started'}],amounts:{},wool:{},startCash:ROOM.cash,ramOwner:{}};
+    const r=await api('/api/start',{code:ON.code,pid:ON.pid,state});
+    if(!r.ok){toast(r.error||'Could not start');st.disabled=false}
+  };
+}
+function mHost(){
+  openModal('Host an online game',`
+  <div class="rule">You'll get a 4-letter code. Everyone else opens this site on their own phone, taps <b>Join a game</b> and enters it. Start whenever 2–6 players are in.</div>
+  <label>Your name</label><input type="text" id="nm" maxlength="20">
+  <label>Your station</label><select id="st">${STATIONS.map(s=>`<option>${s}</option>`).join('')}</select>
+  <label>Starting cash</label><select id="cash"><option value="2000">$2,000 — standard</option><option value="6000">$6,000 — faster game</option></select>
+  <div class="err" id="err"></div><button class="btn" id="go">Create game</button>`,b=>{
+    const q=s=>b.querySelector(s);
+    q('#go').onclick=async()=>{
+      const name=q('#nm').value.trim();if(!name)return q('#err').textContent='Enter your name';
+      q('#go').disabled=true;
+      const r=await api('/api/create',{name,station:q('#st').value,cash:+q('#cash').value});
+      if(!r.ok){q('#go').disabled=false;return q('#err').textContent=r.error||'Could not create game'}
+      $('#modal').classList.remove('open');goOnline(r);
+    };
+  });
+}
+function mJoin(pre){
+  openModal('Join a game',`
+  <label>Game code</label><input type="text" id="code" maxlength="4" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:6px;font-size:24px;font-weight:800" value="${esc(pre||'')}">
+  <label>Your name</label><input type="text" id="nm" maxlength="20">
+  <div class="hint">Rejoining, or switching phones? Use exactly the same name as before.</div>
+  <label>Your station</label><select id="st"></select>
+  <div class="err" id="err"></div><button class="btn" id="go">Join</button>`,b=>{
+    const q=s=>b.querySelector(s);let started=false;
+    async function look(){
+      const c=q('#code').value.trim().toUpperCase();q('#err').textContent='';
+      if(c.length!==4){q('#st').innerHTML=STATIONS.map(s=>`<option>${s}</option>`).join('');return}
+      const r=await api('/api/room?code='+c);
+      if(!r.ok){q('#err').textContent=r.error||'No game with that code';return}
+      started=r.started;const taken=r.lobby.map(l=>l.station);
+      q('#st').innerHTML=r.started?'<option value="">Game started — your station is kept</option>':STATIONS.filter(s=>!taken.includes(s)).map(s=>`<option>${s}</option>`).join('');
+    }
+    q('#code').addEventListener('input',look);look();
+    q('#go').onclick=async()=>{
+      const code=q('#code').value.trim().toUpperCase(),name=q('#nm').value.trim();
+      if(code.length!==4)return q('#err').textContent='Enter the 4-letter code';
+      if(!name)return q('#err').textContent='Enter your name';
+      q('#go').disabled=true;
+      const r=await api('/api/join',{code,name,station:q('#st').value});
+      if(!r.ok){q('#go').disabled=false;return q('#err').textContent=r.error||'Could not join'}
+      $('#modal').classList.remove('open');goOnline(r);
+    };
+  });
+}
+async function boot(){
+  render();
+  const u=new URLSearchParams(location.search);const join=(u.get('join')||'').toUpperCase();
+  if(API){onlineOK=true;api('/api/ping')}
+  else{const ping=await api('/api/ping');onlineOK=!!(ping.ok&&ping.squatter);if(!onlineOK)return}
+  let sess=null;try{sess=JSON.parse(localStorage.getItem(SESS))}catch(e){}
+  if(sess&&sess.code&&(!join||join===sess.code)){goOnline(sess);return}
+  render();
+  if(join)mJoin(join);
+}
+
+boot();
+</script>
+</body>
+</html>
