@@ -170,7 +170,22 @@ let tab='board';
 function load(){try{const s=localStorage.getItem(LS);return s?JSON.parse(s):null}catch(e){return null}}
 function save(){if(typeof ON!=='undefined'&&ON){cacheRoom();schedulePush();return}try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function snapshot(){undoStack.push(JSON.stringify(S));if(undoStack.length>60)undoStack.shift()}
-function undo(){if(!undoStack.length||busy||(typeof aiRunning!=='undefined'&&aiRunning))return;if(ON&&ON.myV!==ON.v)return toast("Someone else has played since — can't undo");S=JSON.parse(undoStack.pop());save();render();toast('Undone')}
+/* ---------- strict rules for digital play ----------
+   Every landing creates a "due" list (Wool Sale passed, the space, Haymaking) that must be finished before the turn can end.
+   Space pop-ups opened any other way (board tap, Landed on, Actions) show the rules only.
+   Honour-system extras (undo, manual cash, typed-in amounts, real-card entry) only exist in "real board" (assist) games. */
+const strict=()=>!!(S&&!S.assist);
+let DUE=null,MODAL_DUE=null,LOCKABLE=false,MODAL_LOCKED=false;
+const curDue=()=>strict()&&MODAL_DUE&&S.due&&S.due[0]===MODAL_DUE?MODAL_DUE:null;
+const dueNow=()=>strict()&&!!S.due&&((DUE&&S.due[0]===DUE)||!!curDue());
+const lockable=f=>function(...a){const was=LOCKABLE;LOCKABLE=true;try{return f.apply(this,a)}finally{LOCKABLE=was}};
+const dueName=d=>d.k==='wool'?'Wool Sale':d.k==='hay'?'Haymaking Season':buildBoard()[d.i].n;
+function runDue(){if(!strict()||!S.due||!S.due.length||S.active!==meIdx())return;const d=S.due[0];DUE=d;
+  try{if(d.k==='wool')mWool();else if(d.k==='hay')mHay();else buildBoard()[d.i].go()}finally{DUE=null}}
+// the "continue" button for spaces where nothing happens
+const okBtn=(label)=>strict()?`<button class="btn" id="dueok">${label||'OK — carry on'}</button>`:'';
+function bindOk(b,desc){const x=b.querySelector('#dueok');if(x)x.onclick=()=>commit(desc,()=>{})}
+function undo(){if(strict())return;if(!undoStack.length||busy||(typeof aiRunning!=='undefined'&&aiRunning))return;if(ON&&ON.myV!==ON.v)return toast("Someone else has played since — can't undo");S=JSON.parse(undoStack.pop());save();render();toast('Undone')}
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -200,14 +215,18 @@ function addPens(p,n,types){for(const t of ['irr','imp','nat'])if(types.includes
 function removePens(p,n,types){for(const t of ['nat','imp','irr'])if(types.includes(t))for(const d of p.paddocks)if(d.t===t&&n>0){const k=Math.min(n,d.pens);d.pens-=k;n-=k}return n}
 function newPlayer(name,station,cash){return{name,station,cash,paddocks:Array.from({length:5},()=>({t:'nat',pens:3,m:0})),bonus:{worm:false,weeds:false,fert:false},hay:false,drought:false,bore:false,pos:0}}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2200)}
-function commit(desc,fn){snapshot();fn();S.log.unshift({t:Date.now(),d:desc});S.log=S.log.slice(0,120);save();closeModal();toast(desc)}
+function commit(desc,fn){snapshot();fn();if(curDue()){S.due.shift();MODAL_DUE=null;if(S.due.length)mq.unshift(runDue)}S.log.unshift({t:Date.now(),d:desc});S.log=S.log.slice(0,120);save();closeModal();toast(desc)}
 function remembered(k,def=''){return (S.amounts&&S.amounts[k]!=null)?S.amounts[k]:def}
 function remember(k,v){S.amounts=S.amounts||{};S.amounts[k]=v}
 function resTable(rows,totLabel,tot){return `<table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}<tr class="tot"><td>${totLabel}</td><td class="${tot>=0?'pos':'neg'}">${money(tot)}</td></tr></table>`}
 
 /* ---------- modal ---------- */
-function openModal(title,html,bind){if(typeof ON!=='undefined'&&ON&&S&&ROOM&&ROOM.started&&S.active===meIdx()&&!(S.watch&&S.watch.title===title)){S.watch={idx:meIdx(),title,t:Date.now()};save()}$('#mTitle').textContent=title;const old=$('#mBody'),nb=document.createElement('div');nb.id='mBody';old.replaceWith(nb);nb.innerHTML=html;$('#modal').classList.add('open');$('.sheet').scrollTop=0;if(bind)bind($('#mBody'))}
-function closeModal(){$('#modal').classList.remove('open');if(ON&&S&&S.watch&&S.watch.idx===meIdx()&&!mq.length){S.watch=null;save()}render();if(mq.length){const f=mq.shift();setTimeout(f,250)}else flushPending()}
+function openModal(title,html,bind){const wasOpen=$('#modal').classList.contains('open');if(DUE){MODAL_DUE=DUE;DUE=null}else if(!wasOpen)MODAL_DUE=null;
+  MODAL_LOCKED=strict()&&LOCKABLE&&!curDue()&&!(wasOpen&&MODAL_LOCKED===false&&MODAL_DUE);if(typeof ON!=='undefined'&&ON&&S&&ROOM&&ROOM.started&&S.active===meIdx()&&!(S.watch&&S.watch.title===title)){S.watch={idx:meIdx(),title,t:Date.now()};save()}$('#mTitle').textContent=title;const old=$('#mBody'),nb=document.createElement('div');nb.id='mBody';old.replaceWith(nb);nb.innerHTML=html;$('#modal').classList.add('open');$('.sheet').scrollTop=0;if(bind)bind($('#mBody'));
+  if(strict())nb.querySelectorAll('.manual').forEach(e=>{e.hidden=true;e.style.display='none';e.querySelectorAll('button,input').forEach(x=>x.disabled=true)});
+  if(MODAL_LOCKED){nb.querySelectorAll('button:not(.free),input:not(.free),select:not(.free)').forEach(e=>{e.disabled=true});nb.querySelectorAll('#dueok').forEach(e=>e.remove());
+    nb.insertAdjacentHTML('afterbegin','<div class="warn">📖 <b>Rules only.</b> You do this when you land on the space on your turn.</div>')}}
+function closeModal(){$('#modal').classList.remove('open');MODAL_DUE=null;MODAL_LOCKED=false;if(ON&&S&&S.watch&&S.watch.idx===meIdx()&&!mq.length){S.watch=null;save()}render();if(mq.length){const f=mq.shift();setTimeout(()=>{if($('#modal').classList.contains('open'))mq.unshift(f);else f()},250)}else flushPending()}
 $('#mClose').onclick=closeModal;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
@@ -239,6 +258,7 @@ function renderSetup(){
       </select>
       <div class="hint">$6,000 makes for a quicker game.</div>
       ${n<=3?`<label class="chk" style="margin-top:12px"><input type="checkbox" id="adv"> Advanced game — each player runs ${n===2?'3 stations ($6,000 each)':'2 stations ($4,000 each)'}</label>`:''}
+      <label class="chk" style="margin-top:12px"><input type="checkbox" id="assist"> Playing on a real board with real cards (honour system — you can type in card prices, adjust cash and undo)</label>
       <button class="btn" id="go">Start game</button>
     </div></main>`;
     $('#solo').onclick=setupSolo;
@@ -248,7 +268,7 @@ function renderSetup(){
       const cash=+$('#cash').value;
       const players=Array.from({length:n},(_,i)=>newPlayer(($('#nm'+i).value.trim()||'Player '+(i+1)),$('#st'+i).value,cash));
       if($('#adv')&&$('#adv').checked)makeAdvanced(players);
-      S={players,active:0,log:[],amounts:{},wool:{},startCash:cash,ramOwner:{},advanced:!!($('#adv')&&$('#adv').checked)};
+      S={players,active:0,log:[],amounts:{},wool:{},startCash:cash,ramOwner:{},advanced:!!($('#adv')&&$('#adv').checked),assist:$('#assist').checked};
       undoStack=[];save();render();
     };
   }
@@ -265,9 +285,9 @@ function render(){
   const tags=[...heldCards(p).map(h=>`<span class="tag i" style="background:#7a5ea8">${h}</span>`),p.noRestock?'<span class="tag d">🔥 NO RESTOCK</span>':'',p.cash<0?'<button class="tag d" id="debt" style="border:0;cursor:pointer">IN DEBT — tap to raise cash ▸</button>':'',p.drought?'<span class="tag d">DROUGHT</span>':'',p.bore?'<span class="tag b">BORE DRY</span>':'',p.hay?`<span class="tag h">HAYSTACK${hayN(p)>1?' ×'+hayN(p):''}</span>`:'',bonusCount(p)?`<span class="tag i">+${bonusCount(p)*20}% NEXT SALE</span>`:''].join(' ');
   $('#app').innerHTML=`
   <header>
-    <div class="top"><h1>🐑 Squatter <span>${ON?'Online · '+ON.code:'Assistant'}</span></h1>
+    <div class="top"><h1>🐑 Squatter <span>${ON?'Online · '+ON.code:S.assist?'Assistant':S.solo?'Solo':'Play'}</span></h1>
       ${!ON&&onlineOK?'<button class="iconbtn" id="online">🌐 Online</button>':''}
-      <button class="iconbtn" id="undo" ${undoStack.length&&(!ON||ON.myV===ON.v)?'':'disabled'}>↶ Undo</button></div>
+      ${strict()?'':`<button class="iconbtn" id="undo" ${undoStack.length&&(!ON||ON.myV===ON.v)?'':'disabled'}>↶ Undo</button>`}</div>
     <div class="chips">${S.players.map((q,i)=>`<button class="chip ${i===S.active?'on':''}" data-i="${i}">${(ON||S.solo)&&i===S.active?'🎲 ':''}${esc(q.name)}${(ON||S.solo)&&i===meIdx()?' (you)':''}</button>`).join('')}</div>
     <div class="status"><span>💰 <b>${money(p.cash)}</b></span><span>🐑 <b>${pens(p)}</b> pens (${(pens(p)*200).toLocaleString()} sheep)</span><span>🐏 <b>${rc(p)}</b> stud</span>${tags}</div>
     ${S.players.length>1?`<div class="others">${S.players.map((q,i)=>({q,i})).filter(o=>o.i!==meIdx()).map(o=>`<button class="orow" data-o="${o.i}"><span class="odot" style="background:${COLORS[o.i]}"></span><b>${esc(o.q.name)}</b>${o.i===S.active?' 🎲':''}<span class="ov">${money(o.q.cash)} · ${pens(o.q)} pens · ${o.q.paddocks.filter(d=>d.t==='irr').length}/${o.q.paddocks.length} irr · ${rc(o.q)} 🐏${o.q.drought?' 🌵':''}${o.q.bore?' 💧':''}${o.q.hay?' 🌾':''}${o.q.miss?' 🏙️':''}${o.q.ffe?' 🧯':''}${o.q.insure?' 🛡️':''}${bonusCount(o.q)?' +'+bonusCount(o.q)*20+'%':''}</span></button>`).join('')}</div>`:''}
@@ -280,11 +300,11 @@ function render(){
     <button data-t="station" class="${tab==='station'?'on':''}"><span class="ic">🏡</span>Station</button>
     <button data-t="rules" class="${tab==='rules'?'on':''}"><span class="ic">📖</span>Rules</button>
   </nav>`;
-  $('#undo').onclick=undo;
+  if($('#undo'))$('#undo').onclick=undo;
   if($('#debt'))$('#debt').onclick=mRaise;
   document.querySelectorAll('.orow').forEach(b=>b.onclick=()=>mPeek(+b.dataset.o));
   if($('#online'))$('#online').onclick=()=>openModal('Play online',`<div class="rule">Everyone plays on their own phone. <b>Host</b> to get a code and link to send the others, or <b>Join</b> if someone has sent you one.<br><br>Your one-phone game stays saved here.</div><button class="btn" id="oh">Host a game</button><button class="btn alt" id="oj">Join a game</button>`,b=>{b.querySelector('#oh').onclick=mHost;b.querySelector('#oj').onclick=()=>mJoin('')});
-  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(busy||ON||S.solo)return;if(S.active!==+c.dataset.i)S.moved=false;S.active=+c.dataset.i;save();render()});
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{if(busy||ON||S.solo||strict())return;if(S.active!==+c.dataset.i)S.moved=false;S.active=+c.dataset.i;save();render()});
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.t;render();window.scrollTo(0,0)});
   setTimeout(checkWinner,400);
   ({board:renderBoard,actions:renderActions,spaces:renderSpaces,station:renderStation,rules:renderRules})[tab]();
@@ -296,19 +316,19 @@ function bindTiles(root,list){root.querySelectorAll('.tile').forEach(el=>el.oncl
 function renderActions(){
   const p=P();
   const A=[
-    {n:'Stock Sale',s:'Buy or sell pens at the card price',c:'big',fn:mStockSale},
-    {n:'Wool Sale',s:'Wool cheque + stud bonus − interest',c:'big',fn:mWool},
+    ...(strict()?[]:[{n:'Stock Sale',s:'Buy or sell pens at the card price',c:'big',fn:mStockSale},
+    {n:'Wool Sale',s:'Wool cheque + stud bonus − interest',c:'big',fn:mWool}]),
     {n:'Improve / Irrigate',s:`$500 improve · $1,500 irrigate`,c:'water',fn:mImprove},
     {n:'Haystack',s:p.hay?`You have ${hayN(p)} — sell for $350`:'Buy $500 at Haymaking Season',c:'bonus',fn:mHay},
     {n:'Stud Rams',s:'Buy, auction, fees, sell',c:'bonus',fn:()=>mStud()},
     {n:'Mortgage',s:mortTotal(p)?`Owing ${money(mortTotal(p))}`:'Borrow against paddocks',c:'cost',fn:mMortgage},
     {n:'Raise Cash',s:'Sell pens, hay, rams or mortgage',c:'cost',fn:mRaise},
-    {n:'Income Tax',s:'Tucker Bag assessment',c:'cost',fn:mTax},
-    {n:'Cash In / Out',s:'Manual adjust or pay a player',c:'cost',fn:mCash},
+    ...(strict()?[]:[{n:'Income Tax',s:'Tucker Bag assessment',c:'cost',fn:mTax},
+    {n:'Cash In / Out',s:'Manual adjust or pay a player',c:'cost',fn:mCash}]),
     {n:'Win Check',s:'Am I the Wealthy Squatter?',c:'big',fn:mWin},
   ];
   $('#main').innerHTML=`<h2>${esc(p.name)} — ${esc(stOf(p).join(' & '))}</h2>${tiles(A)}
-  <h2>Before you roll</h2><div class="rule">Improvements can only be bought <b>immediately before rolling</b>, never while in drought. One roll per turn — doubles don't roll again.</div>`;
+  ${strict()?'<div class="rule">Space actions (Stock Sale, fees, Tucker Bag…) happen when you land. The <b>Landed on</b> tab shows the rules for every space.</div>':''}<h2>Before you roll</h2><div class="rule">Improvements can only be bought <b>immediately before rolling</b>, never while in drought. One roll per turn — doubles don't roll again.</div>`;
   bindTiles($('#main'),A);
 }
 
@@ -352,7 +372,7 @@ function renderSpaces(){
   const pp=PERPEN.map(x=>({n:x.n,s:`${money(remembered(x.k,x.d))} per pen`,c:'cost',fn:()=>mPerPen(x)}));
   const fl=FLAT.map(x=>({n:x.n,s:`${money(remembered(x.k,x.d))} flat`,c:'cost',fn:()=>mFlat(x)}));
   $('#main').innerHTML=`<h2>Income</h2>${tiles(big)}<h2>Weather & water</h2>${tiles(haz)}<h2>Rams & hay</h2>${tiles(rams)}<h2>Bonus spaces (+20% next sale)</h2>${tiles(bon)}<h2>Per-pen costs</h2>${tiles(pp)}<h2>Flat costs</h2>${tiles(fl)}
-  <p class="muted" style="margin-top:14px">Amounts are pre-filled from the board. Change one and it's remembered for the rest of the game.</p>`;
+  <p class="muted" style="margin-top:14px">${strict()?'These are the rules for each space. You act on them when you land there on your turn.':"Amounts are pre-filled from the board. Change one and it's remembered for the rest of the game."}</p>`;
   const groups=[big,haz,rams,bon,pp,fl];
   $('#main').querySelectorAll('.grid').forEach((g,i)=>bindTiles(g,groups[i]));
 }
@@ -415,14 +435,16 @@ function mStockSale(){
   <div id="sellBox">
     ${['nat','imp','irr'].filter(t=>have[t]>0).map(t=>`<label>Pens from ${TNAME[t]} pasture (you have ${have[t]})</label><input id="s_${t}" class="decl" type="number" inputmode="numeric" min="0">`).join('')||'<div class="rule">You have no sheep to sell.</div>'}
     <label>Bonus icons held</label>
-    <label class="chk"><input type="checkbox" id="bw" ${p.bonus.worm?'checked':''}> Worm Control Programme</label>
-    <label class="chk"><input type="checkbox" id="bs" ${p.bonus.weeds?'checked':''}> Control of Weeds &amp; Insects</label>
-    <label class="chk"><input type="checkbox" id="bf" ${p.bonus.fert?'checked':''}> Fertilised Pasture</label>
+    <label class="chk"><input type="checkbox" id="bw" ${p.bonus.worm?'checked':''} ${strict()?'disabled':''}> Worm Control Programme</label>
+    <label class="chk"><input type="checkbox" id="bs" ${p.bonus.weeds?'checked':''} ${strict()?'disabled':''}> Control of Weeds &amp; Insects</label>
+    <label class="chk"><input type="checkbox" id="bf" ${p.bonus.fert?'checked':''} ${strict()?'disabled':''}> Fertilised Pasture</label>
+    ${strict()?'<div class="hint">Bonus icons you hold are used automatically.</div>':''}
   </div>
   <div id="buyBox" hidden><label>Pens to buy — room for ${free(p,buyTypes)} (you have ${money(p.cash)})</label><div class="hint">If the card's price is more than you can pay, the sale falls through.</div><input id="bAll" class="decl" type="number" inputmode="numeric" min="0"></div>
   <div id="cardBox"></div><div class="res" id="res" hidden></div><div class="err" id="err"></div>
   <button class="btn" id="draw" disabled>🂠 Turn the Stock Sale card</button>
   <button class="btn" id="go" hidden>Apply</button>
+  ${strict()?'<button class="btn alt" id="pass">Pass — no buying or selling this time</button>':''}
   <details class="manual"><summary>Using real cards? Enter the card's prices</summary>
     <div class="row" style="gap:6px"><input id="m_buy" type="number" inputmode="numeric" placeholder="Buyer"><input id="m_nat" type="number" inputmode="numeric" placeholder="Natural"><input id="m_imp" type="number" inputmode="numeric" placeholder="Imp/Irr"></div>
     <button class="btn alt" id="useManual">Use these prices</button></details>`,b=>{
@@ -455,7 +477,9 @@ function mStockSale(){
     }
     function reveal(c){card=c;b.querySelectorAll('.decl,#mode button').forEach(e=>e.disabled=true);q('#draw').hidden=true;q('.manual').hidden=true;q('#go').hidden=false;q('#cardBox').innerHTML=stockCardHTML(c);q('#err').textContent='';calc()}
     b.addEventListener('input',check);b.addEventListener('change',check);
-    q('#draw').onclick=()=>{const c=drawStock();save();reveal(c)};
+    // strict: turning the card commits the sale straight away, so closing and re-opening can't redraw a better price
+    q('#draw').onclick=()=>{const c=drawStock();save();reveal(c);if(strict()){const pr=q('#cardBox').innerHTML+q('#res').innerHTML;q('#go').click();openModal('Stock Sale — result',pr+'<button class="btn" id="ok2">OK</button>',b2=>b2.querySelector('#ok2').onclick=closeModal)}};
+    if(q('#pass'))q('#pass').onclick=()=>commit(`${p.name} passed at the Stock Sale`,()=>{});
     q('#useManual').onclick=()=>{const c={buy:int(q('#m_buy').value),nat:int(q('#m_nat').value),imp:int(q('#m_imp').value)};if(!c.buy||!c.nat||!c.imp)return toast('Enter all three prices');if(q('#draw').disabled)return toast('Declare your pens first');reveal(c)};
     q('#go').onclick=()=>{const x=pend;if(!x)return;
       if(x.sell)commit(`${p.name} sold ${x.d.nat+x.d.imp+x.d.irr} pens for ${money(x.tot)}`,()=>{removePens(p,x.d.nat,['nat']);removePens(p,x.d.imp,['imp']);removePens(p,x.d.irr,['irr']);p.cash+=x.tot;['worm','weeds','fert'].forEach((k,i)=>{if(x.icons[i])p.bonus[k]=false});if(hs){p.highStock=false;returnTucker('highstock')}});
@@ -491,14 +515,14 @@ function mTucker(){
   openModal('Tucker Bag',`
   <div class="rule">Draw the top card of the Tucker Bag and do what it says — good luck and bad.</div>
   ${heldCards(p).length?`<div class="muted">You're holding: ${heldCards(p).join(' · ')}</div>`:''}
-  <button class="btn" id="draw">🎒 Draw a Tucker Bag card</button>
+  <button class="btn" id="draw">🎒 ${dueNow()&&(DUE||curDue()).card?'Back to your Tucker Bag card':'Draw a Tucker Bag card'}</button>
   <details class="manual"><summary>Using real cards? Enter it yourself</summary>
     ${(p.drought||p.bore)?'<button class="btn alt" id="rain">🌧 Rain card — break my drought</button>':''}
     <button class="btn alt" id="tax">🧾 Income Tax Assessment</button>
     <label>Amount on the card</label><input id="amt" type="number" inputmode="numeric">
     <div class="row" style="gap:8px"><button class="btn" id="get" style="flex:1">Collect</button><button class="btn alt" id="pay" style="flex:1">Pay</button></div></details>`,b=>{
     const q=s=>b.querySelector(s);
-    q('#draw').onclick=()=>{const c=drawTucker();save();S.log.unshift({t:Date.now(),d:`${p.name} drew a Tucker Bag card`});tuckerCard(c)};
+    q('#draw').onclick=()=>{const d=curDue();if(d&&d.card)return tuckerCard(TK(d.card));const c=drawTucker();if(d)d.card=c.id;save();S.log.unshift({t:Date.now(),d:`${p.name} drew a Tucker Bag card`});tuckerCard(c)};
     q('#tax').onclick=mTax;
     if(q('#rain'))q('#rain').onclick=()=>commit(`${p.name}: Tucker Bag rain — drought broken`,()=>{p.drought=false;p.bore=false});
     q('#get').onclick=()=>{const v=int(q('#amt').value);if(!v)return toast('Enter an amount');commit(`${p.name} Tucker Bag: +${money(v)}`,()=>{p.cash+=v})};
@@ -526,7 +550,7 @@ function tuckerCard(c){
       if(p.ffe)return ok('Fire Fighting Equipment saves you 🧯',`${p.name}: grass fire — saved by Fire Fighting Equipment`,()=>{p.ffe=false;returnTucker('ffe',true)});
       const tot=pens(p),n=Math.ceil(tot/2);
       if(!tot)return ok(p.hay?'Lose haystack':'OK',`${p.name}: grass fire — no stock to sell`,()=>{p.hay=0;p.noRestock=true;p.rLeft=NSP});
-      const sc=drawStock();save();const sp=halfSplit(p,ALL,n);const pct=bonusCount(p)*20;
+      const dd=curDue();const sc=(dd&&dd.sc)||drawStock();if(dd)dd.sc=sc;save();const sp=halfSplit(p,ALL,n);const pct=bonusCount(p)*20;
       const base=sp.nat*sc.nat+(sp.imp+sp.irr)*sc.imp;const total=Math.round(base*(1+pct/100));
       return openModal('Tucker Bag',T+`<div class="card">Half your stock: <b>${n} pens</b> (${sp.nat} Natural, ${sp.imp} Improved, ${sp.irr} Irrigated). Market price from the next Stock Sale card:</div>${stockCardHTML(sc)}
         <div class="res">${resTable([[`${sp.nat} × ${money(sc.nat)}`,money(sp.nat*sc.nat)],[`${sp.imp+sp.irr} × ${money(sc.imp)}`,money((sp.imp+sp.irr)*sc.imp)]].concat(pct?[[`Bonus +${pct}%`,'+'+money(base*pct/100)]]:[]),'Bank pays you',total)}</div>
@@ -716,13 +740,13 @@ function setupSolo(){
 }
 
 function mImprove(){
-  const p=P();
+  const p=P();const canNow=!strict()||(S.active===meIdx()&&!S.moved);
   const k=nSt(p),stImp=s=>stPads(p,s).every(d=>d.t!=='nat');const allImp=stImp(0);
   const rows=p.paddocks.map((d,i)=>{const allImp=stImp(Math.floor(i/5));return `${k>1&&i%5===0?`<div class="pad"><b>${esc(stOf(p)[i/5])}</b></div>`:''}
     <div class="pad"><div class="swatch ${d.t}"></div>
       <div class="grow"><b>Paddock ${i+1}</b> · ${TNAME[d.t]}<div class="muted">${d.pens}/${CAP[d.t]} pens${d.m?' · mortgaged':''}</div></div>
-      ${d.t==='nat'?`<button class="btn small" data-a="imp" data-i="${i}" ${p.drought||p.cash<IMPROVE_COST?'disabled':''}>Improve $500</button>`:''}
-      ${d.t==='imp'?`<button class="btn small" data-a="irr" data-i="${i}" ${(p.drought||!allImp||p.cash<IRRIGATE_COST)?'disabled':''}>Irrigate $1,500</button>`:''}
+      ${d.t==='nat'?`<button class="btn small" data-a="imp" data-i="${i}" ${!canNow||p.drought||p.cash<IMPROVE_COST?'disabled':''}>Improve $500</button>`:''}
+      ${d.t==='imp'?`<button class="btn small" data-a="irr" data-i="${i}" ${(!canNow||p.drought||!allImp||p.cash<IRRIGATE_COST)?'disabled':''}>Irrigate $1,500</button>`:''}
       ${d.t==='irr'?'<span class="muted">Done ✓</span>':''}
     </div>`}).join('');
   openModal('Improve / Irrigate',`
@@ -731,7 +755,7 @@ function mImprove(){
     <li><b>Irrigated Pasture</b> $1,500 per paddock — carries 6 pens (1,200 sheep). You need <b>all five</b> paddocks${'${k>1?" of that station":""}'} improved before you can irrigate any.</li>
     <li>Only buy <b>immediately before rolling</b>. Not while in drought.</li>
     <li>Upgrading doesn't add sheep — restock at a Stock Sale.</li></ul></div>
-  ${p.drought?'<div class="warn">🌵 You\'re in drought — no improvements until it breaks.</div>':''}
+  ${!canNow?'<div class="warn">You can only improve on your own turn, before you roll.</div>':''}${p.drought?'<div class="warn">🌵 You\'re in drought — no improvements until it breaks.</div>':''}
   ${p.paddocks.some((d,i)=>d.t==='imp'&&!stImp(Math.floor(i/5)))&&!p.drought?'<div class="warn">Irrigation unlocks once all five paddocks of a station are Improved.</div>':''}
   ${p.cash<IMPROVE_COST||(p.cash<IRRIGATE_COST&&p.paddocks.some((d,i)=>d.t==='imp'&&stImp(Math.floor(i/5))))?`<div class="warn">You have ${money(p.cash)} — not enough for the next upgrade. ${NOCASH}</div>`:''}
   <div class="card">${rows}</div>`,b=>{
@@ -749,10 +773,10 @@ function mHay(){
     <li>Protects you in <b>Local Drought</b> (forced sale at market price instead of $200/pen) and <b>Bore Dries Up</b> ($500/pen instead of $300, then the haystack goes back to the Bank).</li>
     <li>Sell it back to the Bank any time for <b>$350</b>.</li></ul></div>
   <p class="flav">Hay in the shed is the cheapest drought insurance a grazier can buy.</p>
-  ${h?`<div class="warn">You have ${h} haystack${h>1?'s':''}${k>1?` (max ${k})`:''}.</div><button class="btn alt" id="sell">Sell one to the Bank for $350</button>`:''}
-  ${h<k?`<button class="btn" id="buy" ${p.cash<price?'disabled':''}>Buy ${h?'another ':''}haystack for ${money(price)}</button>${p.cash<price?`<div class="err">Not enough cash — you have ${money(p.cash)}.</div>`:''}`:''}`,b=>{
-    const s=b.querySelector('#sell'),y=b.querySelector('#buy');
-    if(s)s.onclick=()=>commit(`${p.name} sold haystack ($350)`,()=>{p.hay=hayN(p)-1;p.cash+=350});
+  ${h?`<div class="warn">You have ${h} haystack${h>1?'s':''}${k>1?` (max ${k})`:''}.</div><button class="btn alt free" id="sell">Sell one to the Bank for $350</button>`:''}
+  ${h<k?`<button class="btn" id="buy" ${p.cash<price?'disabled':''}>Buy ${h?'another ':''}haystack for ${money(price)}</button>${p.cash<price?`<div class="err">Not enough cash — you have ${money(p.cash)}.</div>`:''}`:''}${dueNow()?'<button class="btn alt" id="dueok">No thanks</button>':''}`,b=>{
+    bindOk(b,`${p.name} passed on a haystack`);const s=b.querySelector('#sell'),y=b.querySelector('#buy');
+    if(s)s.onclick=()=>{const keep=curDue();if(keep)MODAL_DUE=null;commit(`${p.name} sold haystack ($350)`,()=>{p.hay=hayN(p)-1;p.cash+=350});if(keep){DUE=keep;setTimeout(()=>{if(S.due&&S.due[0]===keep)runDue()},300)}};
     if(y)y.onclick=()=>commit(`${p.name} bought haystack (${money(price)})`,()=>{p.hay=hayN(p)+1;p.cash-=price});
   });
 }
@@ -766,11 +790,11 @@ function mStud(ri){
       <button class="btn" data-buy="${ri}" ${p.cash<RAM_PRICE?'disabled':''}>Buy for ${money(RAM_PRICE)}</button>${p.cash<RAM_PRICE?`<div class="err">Not enough cash to buy — you have ${money(p.cash)}.</div>`:''}
       <label>Passed on it? Record the auction winner and bid</label>
       <div class="row"><select id="aw" class="grow">${S.players.map((q,i)=>`<option value="${i}">${esc(q.name)}</option>`).join('')}</select><input id="ab" type="number" inputmode="numeric" placeholder="Bid" style="width:40%"></div>
-      <button class="btn alt" id="aucgo">Record auction</button></div>`;
-    else if(o===me)top=`<div class="card"><b>${focus.n}</b> is yours — no fee to pay. 🐏</div>`;
+      <button class="btn alt" id="aucgo">Record auction</button>${strict()?'<button class="btn alt" id="dueok">Nobody wants it — it stays with the Bank</button>':''}</div>`;
+    else if(o===me)top=`<div class="card"><b>${focus.n}</b> is yours — no fee to pay. 🐏${okBtn()}</div>`;
     else top=`<div class="card"><b>${focus.n}</b> belongs to <b>${esc(S.players[o].name)}</b>.<button class="btn" id="fee">Pay ${esc(S.players[o].name)} the ${money(focus.fee)} stud fee</button></div>`;
   }
-  const list=RAMS.map((r,j)=>{const o=ownerOf(r);return `<div class="pad"><div class="grow"><b>${r.n}</b><div class="muted">Fee ${money(r.fee)} · ${o==null?'Bank':esc(S.players[o].name)}</div></div>${o==null?`<button class="btn small" data-buy="${j}" ${p.cash<RAM_PRICE?'disabled':''}>Buy ${money(RAM_PRICE)}</button>`:o===me?`<button class="btn small alt" data-sell="${j}">Sell ${money(RAM_SELL)}</button>`:''}</div>`}).join('');
+  const list=RAMS.map((r,j)=>{const o=ownerOf(r);return `<div class="pad"><div class="grow"><b>${r.n}</b><div class="muted">Fee ${money(r.fee)} · ${o==null?'Bank':esc(S.players[o].name)}</div></div>${o==null?`<button class="btn small" data-buy="${j}" ${p.cash<RAM_PRICE?'disabled':''}>Buy ${money(RAM_PRICE)}</button>`:o===me?`<button class="btn small alt free" data-sell="${j}">Sell ${money(RAM_SELL)}</button>`:''}</div>`}).join('');
   openModal(focus?'Stud Ram':'Stud Rams',`
   <div class="rule"><ul>
     <li><b>With the Bank:</b> the first player to land may buy it for <b>${money(RAM_PRICE)}</b>. If they pass, the Bank auctions it — they may still bid.</li>
@@ -779,8 +803,10 @@ function mStud(ri){
     <li>Sell a ram back to the Bank any time for <b>${money(RAM_SELL)}</b>. Rams can be traded during drought.</li></ul></div>
   ${top}<h2>All stud rams</h2><div class="card">${list}</div>`,b=>{
     const q=s=>b.querySelector(s);
+    bindOk(b,focus?`${p.name}: ${focus.n} — ${ownerOf(focus)===me?'own ram, no fee':'stays with the Bank'}`:'');
+    if(strict()&&focus)b.querySelectorAll('.pad [data-buy]').forEach(x=>{if(+x.dataset.buy!==ri)x.disabled=true});
     b.querySelectorAll('[data-buy]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.buy];commit(`${p.name} bought ${r.n} (${money(RAM_PRICE)})`,()=>{S.ramOwner[r.n]=me;p.cash-=RAM_PRICE})});
-    b.querySelectorAll('[data-sell]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.sell];commit(`${p.name} sold ${r.n} (${money(RAM_SELL)})`,()=>{delete S.ramOwner[r.n];p.cash+=RAM_SELL})});
+    b.querySelectorAll('[data-sell]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.sell];const keep=curDue();if(keep)MODAL_DUE=null;setTimeout(()=>{if(keep&&S.due&&S.due[0]===keep)runDue()},300);commit(`${p.name} sold ${r.n} (${money(RAM_SELL)})`,()=>{delete S.ramOwner[r.n];p.cash+=RAM_SELL})});
     if(q('#fee'))q('#fee').onclick=()=>{const o=S.players[ownerOf(focus)];commit(`${p.name} paid ${o.name} ${money(focus.fee)} stud fee (${focus.n})`,()=>{p.cash-=focus.fee;o.cash+=focus.fee})};
     if(q('#aucgo'))q('#aucgo').onclick=()=>{const v=int(q('#ab').value);if(!v)return toast('Enter the winning bid');const w=+q('#aw').value;if(S.players[w].cash<v)return toast(`${S.players[w].name} only has ${money(S.players[w].cash)}`);commit(`${S.players[w].name} won ${focus.n} at auction (${money(v)})`,()=>{S.ramOwner[focus.n]=w;S.players[w].cash-=v})};
   });
@@ -791,8 +817,8 @@ function mStudDies(){
   const mine=RAMS.filter(r=>ownerOf(r)===me).sort((a,b)=>b.fee-a.fee);const lose=mine[0];
   openModal('Stud Ram Dies',`
   <div class="rule">Plant poisoning! If you own any stud rams, you lose the one with the <b>highest stud fee</b>. It goes back to the Bank and can be bought again by the next player to land on its space. No rams? Nothing happens.</div>
-  ${lose?`<div class="warn"><b>${lose.n}</b> (fee ${money(lose.fee)}) goes back to the Bank.${mine[1]&&mine[1].fee===lose.fee?' Tied fees — if you lose a different one, fix it on the Station tab.':''}</div>${p.insure?'<div class="rule">🛡️ Your ram insurance pays <b>$500</b>.</div>':''}<button class="btn" id="go">Lose ${lose.n}</button>`:'<div class="rule">You have no stud rams — carry on. 🍀</div>'}`,b=>{
-    const g=b.querySelector('#go');if(g)g.onclick=()=>commit(`${p.name}'s ${lose.n} died${p.insure?' — insurance pays $500':''}`,()=>{delete S.ramOwner[lose.n];if(p.insure){p.cash+=500;p.insure=false;returnTucker('insure')}});
+  ${lose?`<div class="warn"><b>${lose.n}</b> (fee ${money(lose.fee)}) goes back to the Bank.${mine[1]&&mine[1].fee===lose.fee?' Tied fees — if you lose a different one, fix it on the Station tab.':''}</div>${p.insure?'<div class="rule">🛡️ Your ram insurance pays <b>$500</b>.</div>':''}<button class="btn" id="go">Lose ${lose.n}</button>`:'<div class="rule">You have no stud rams — carry on.</div>'+okBtn()+'<div hidden> 🍀</div>'}`,b=>{
+    bindOk(b,`${p.name}: Stud Ram Dies — no rams to lose`);const g=b.querySelector('#go');if(g)g.onclick=()=>commit(`${p.name}'s ${lose.n} died${p.insure?' — insurance pays $500':''}`,()=>{delete S.ramOwner[lose.n];if(p.insure){p.cash+=500;p.insure=false;returnTucker('insure')}});
   });
 }
 
@@ -867,7 +893,7 @@ function mDrought(){
   const ni=pens(p,['nat','imp']);const sell=Math.ceil(ni/2);
   openModal('Local Drought',ruleTxt+`
   <div class="card"><b>${ni} pens</b> on Natural/Improved → must sell <b>${sell} pens</b>.</div>
-  <label class="chk"><input type="checkbox" id="hay" ${p.hay?'checked':''}> I have a haystack</label>
+  <label class="chk"><input type="checkbox" id="hay" ${p.hay?'checked':''} ${strict()?'disabled':''}> ${strict()?(hayN(p)?'You have a haystack':'No haystack'):'I have a haystack'}</label>
   <div id="hayBox"><div class="hint">With a haystack the app turns a Stock Sale card for the market price (Natural / Improved prices).</div>
     <div class="hint">The haystack is used up and goes back to the Bank.</div></div>
   ${bonusCount(p)?`<label class="chk"><input type="checkbox" id="bon" checked> Apply my bonus icons (+${bonusCount(p)*20}%)</label>`:''}
@@ -884,8 +910,9 @@ function mDrought(){
       q('#res').innerHTML=(card?stockCardHTML(card):'')+resTable(rows,'Bank pays you',tot);q('#go').textContent='Apply drought';
     }
     b.addEventListener('input',calc);b.addEventListener('change',calc);calc();
+    const dd=curDue();if(dd&&dd.sc){card=dd.sc;calc()}
     q('#go').onclick=()=>{const h=q('#hay').checked,ret=h;
-      if(h&&!card){card=drawStock();save();q('#hay').disabled=true;calc();return}
+      if(h&&!card){card=drawStock();if(dd)dd.sc=card;save();q('#hay').disabled=true;calc();return}
       commit(`${p.name} hit Local Drought: sold ${sell} pens for ${money(tot)}`,()=>{removePens(p,sp.nat,['nat']);removePens(p,sp.imp,['imp']);p.cash+=tot;p.drought=true;p.dLeft=44;if(useB)p.bonus={worm:false,weeds:false,fert:false};if(ret)p.hay=hayN(p)-1;});};
   });
 }
@@ -894,8 +921,8 @@ function mRain(){
   const p=P();
   openModal('Local Rain',`
   <div class="rule">If your station is in <b>drought</b>, the rain breaks it — you can improve again and restock at your next Stock Sale. It also lifts a <b>Bore Dries Up</b> restocking ban. Not in drought? Enjoy the green pick; nothing else happens.</div>
-  ${(p.drought||p.bore)?`<button class="btn" id="go">Break the drought${p.bore?' / bore ban':''}</button>`:'<div class="rule">No drought on your station — no effect. ☔</div>'}`,b=>{
-    const g=b.querySelector('#go');if(g)g.onclick=()=>commit(`${p.name}: rain! Drought broken`,()=>{p.drought=false;p.bore=false});
+  ${(p.drought||p.bore)?`<button class="btn" id="go">Break the drought${p.bore?' / bore ban':''}</button>`:'<div class="rule">No drought on your station — no effect. ☔</div>'+okBtn()}`,b=>{
+    bindOk(b,`${p.name}: Local Rain — nothing to break`);const g=b.querySelector('#go');if(g)g.onclick=()=>commit(`${p.name}: rain! Drought broken`,()=>{p.drought=false;p.bore=false});
   });
 }
 
@@ -906,11 +933,11 @@ function mBore(){
     <li>Sell <b>half</b> your Irrigated sheep to the Bank (odd numbers round <b>up</b>).</li>
     <li><b>No haystack:</b> $300 per pen. <b>With a haystack:</b> $500 per pen, and the haystack goes back to the Bank.</li>
     <li>No restocking until you've done a full lap, or Local Rain / General Rain arrives.</li></ul></div>`;
-  if(!hasType(p,'irr')){openModal('Bore Dries Up',ruleTxt+'<div class="rule">No Irrigated pasture — no effect. 👍</div>');return}
+  if(!hasType(p,'irr')){openModal('Bore Dries Up',ruleTxt+'<div class="rule">No Irrigated pasture — no effect. 👍</div>'+okBtn(),b=>bindOk(b,`${p.name}: Bore Dries Up — no irrigated pasture`));return}
   const sell=Math.ceil(ir/2);
   openModal('Bore Dries Up',ruleTxt+`
   <div class="card"><b>${ir} pens</b> on Irrigated → must sell <b>${sell} pens</b>.</div>
-  <label class="chk"><input type="checkbox" id="hay" ${p.hay?'checked':''}> I have a haystack</label>
+  <label class="chk"><input type="checkbox" id="hay" ${p.hay?'checked':''} ${strict()?'disabled':''}> ${strict()?(hayN(p)?'You have a haystack':'No haystack'):'I have a haystack'}</label>
   ${bonusCount(p)?`<label class="chk"><input type="checkbox" id="bon" checked> Apply my bonus icons (+${bonusCount(p)*20}%)</label>`:''}
   <div class="res" id="res"></div><button class="btn" id="go">Apply</button>`,b=>{
     const q=s=>b.querySelector(s);let tot=0,useB=false;
@@ -931,7 +958,7 @@ function mTax(cardHTML){
   <ul><li><b>$50</b> per Natural paddock</li><li><b>$200</b> per Improved paddock</li><li><b>$500</b> per Irrigated paddock</li>
   <li><b>$100</b> per pen of sheep</li><li><b>$200</b> per $1,000 cash held, rounded to the nearest thousand</li></ul></div>
   <p class="flav">The taxman always knows when it's been a good season.</p>
-  <label>Cash you're holding right now</label><input id="cash" type="number" inputmode="numeric" value="${Math.max(0,Math.round(p.cash))}">
+  <label>Cash you're holding right now</label><input id="cash" type="number" inputmode="numeric" value="${Math.max(0,Math.round(p.cash))}" ${strict()?'disabled':''}>
   <div class="hint">Filled in from your cash.</div>
   <div class="res" id="res"></div>
   <button class="btn" id="go">Pay tax</button>`,b=>{
@@ -982,7 +1009,7 @@ function mPerPen(x){
   <p class="flav">${x.f}</p>
   ${x.k==='footrot'&&p.footrot?'<div class="warn">🦶 Your footrot-free card means you pay nothing.</div>':''}
   ${x.k==='fly'&&p.blowfly?'<div class="warn">🪰 Jetting now cancels your blowfly card — no wool cheque cut.</div>':''}
-  <label>Amount per pen (printed on the board)</label><input id="amt" type="number" inputmode="numeric" value="${remembered(x.k,x.d)}">
+  <label>Amount per pen (printed on the board)</label><input id="amt" type="number" inputmode="numeric" value="${strict()?x.d:remembered(x.k,x.d)}" ${strict()?'disabled':''}>
   <div class="res" id="res"></div><button class="btn" id="go">Pay</button>`,b=>{
     const q=s=>b.querySelector(s);let tot=0;
     function calc(){const a=int(q('#amt').value);tot=a*n;q('#res').innerHTML=resTable([[`${n} pens × ${money(a)}`,money(tot)]],'You pay the Bank',-tot)}
@@ -996,7 +1023,7 @@ function mFlat(x){
   openModal(x.n,`
   <div class="rule">Pay the Bank the amount printed on this space — <b>whether or not you own sheep</b>.${x.x?'<br><br>'+x.x:''}</div>
   <p class="flav">${x.f}</p>
-  <label>Amount (printed on the board)</label><input id="amt" type="number" inputmode="numeric" value="${remembered(x.k,x.d)}">
+  <label>Amount (printed on the board)</label><input id="amt" type="number" inputmode="numeric" value="${strict()?x.d:remembered(x.k,x.d)}" ${strict()?'disabled':''}>
   <button class="btn" id="go">Pay</button>`,b=>{
     const q=s=>b.querySelector(s);
     q('#go').onclick=()=>{const a=int(q('#amt').value);if(!a)return toast('Enter the amount');commit(`${p.name}: ${x.n} ${money(a)}`,()=>{remember(x.k,a);p.cash-=a})};
@@ -1238,16 +1265,21 @@ function drawControls(){
     ${p.miss?`<div class="warn">${esc(p.name)} misses this throw${(p.miss>1)?` (${p.miss} to go)`:''}.</div><button class="btn" id="skip">Skip turn ▶</button>`:`
     <div class="dice"><span id="d1">${FACES[(S.lastDice||[1,1])[0]-1]}</span><span id="d2">${FACES[(S.lastDice||[1,1])[1]-1]}</span></div>
     <button class="btn" id="roll">🎲 Roll the dice</button>
-    <div class="hint" style="text-align:center;margin-top:10px">Using real dice? Tap the total:</div>
-    <div class="nums">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`}`;
+    ${strict()?'':`<div class="hint" style="text-align:center;margin-top:10px">Using real dice? Tap the total:</div>
+    <div class="nums">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`}`}`;
     c.querySelector('#imp').onclick=()=>mImprove();
     if(c.querySelector('#skip'))c.querySelector('#skip').onclick=()=>{snapshot();p.miss=(p.miss===true?1:p.miss)-1;S.log.unshift({t:Date.now(),d:`${p.name} missed a throw`});nextPlayer()};
     if(c.querySelector('#roll'))c.querySelector('#roll').onclick=rollDice;
     c.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>move(+b.dataset.n,''));
+  }else if(strict()&&S.due&&S.due.length){
+    c.innerHTML=`<div>${dot} <b>${esc(p.name)}</b> ${S.lastLabel?`rolled <b>${S.lastLabel}</b>`:`moved <b>${S.lastN}</b>`} → <b>${here.n}</b></div>
+    <div class="warn" style="margin-top:8px">You need to finish <b>${esc(dueName(S.due[0]))}</b>${S.due.length>1?` (then ${S.due.slice(1).map(dueName).join(', ')})`:''} before your turn can end.</div>
+    <button class="btn" id="fin">Finish ${esc(dueName(S.due[0]))} ▶</button>`;
+    c.querySelector('#fin').onclick=runDue;
   }else{
     const nx=nextIdx();
     c.innerHTML=`<div>${dot} <b>${esc(p.name)}</b> ${S.lastLabel?`rolled <b>${S.lastLabel}</b>`:`moved <b>${S.lastN}</b>`} → <b>${here.n}</b></div>
-    <button class="btn alt" id="again">Open ${here.n} again</button>
+    <button class="btn alt" id="again">${strict()?'Rules for '+here.n:'Open '+here.n+' again'}</button>
     <button class="btn" id="next">Next player ▶ ${esc(S.players[nx].name)}</button>`;
     c.querySelector('#again').onclick=()=>here.go();
     c.querySelector('#next').onclick=()=>nextPlayer();
@@ -1255,7 +1287,7 @@ function drawControls(){
 }
 const nextIdx=()=>(S.active+1)%S.players.length;
 function nextPlayer(){
-  let guard=0;S.active=nextIdx();
+  S.due=[];let guard=0;S.active=nextIdx();
   while(TP().miss&&guard++<S.players.length*3){const q=TP();q.miss=(q.miss===true?1:q.miss)-1;S.log.unshift({t:Date.now(),d:`${q.name} missed a throw`});toast(`${q.name} misses this throw`);S.active=nextIdx()}
   S.moved=false;save();render();
   if(runsAI()&&isAI(S.active)&&tab!=='board')setTimeout(aiTurn,900);
@@ -1297,6 +1329,7 @@ async function move(n,label){
   await animateSteps(i,from,n);
   busy=false;render();
   if(notes.length)toast(`${p.name}: ${notes.join(' & ')} — full lap done`);
+  if(strict()){S.due=[];if(passed)S.due.push({k:'wool'});S.due.push({k:'sp',i:fin});if(sp.hay&&hayN(p)<nSt(p))S.due.push({k:'hay'});save();mq=[];runDue();return}
   mq=[];if(passed)mq.push(()=>mWool());mq.push(sp.go);if(sp.hay&&!p.hay)mq.push(()=>mHay());
   mq.shift()();
 }
@@ -1312,6 +1345,11 @@ function normalize(){
   S.players.forEach((p,i)=>{p.pos=p.pos||0;if(p.rams){let n=p.rams;for(const r of RAMS){if(n<=0)break;if(S.ramOwner[r.n]==null){S.ramOwner[r.n]=i;n--}}}delete p.rams});
 }
 normalize();
+
+// Space pop-ups: usable only while finishing your own landing (strict games); otherwise rules-only.
+mStockSale=lockable(mStockSale);mWool=lockable(mWool);mTucker=lockable(mTucker);mDrought=lockable(mDrought);mRain=lockable(mRain);mBore=lockable(mBore);
+mTown=lockable(mTown);mStudDies=lockable(mStudDies);mDrench=lockable(mDrench);mBonusFlat=lockable(mBonusFlat);mPerPen=lockable(mPerPen);mFlat=lockable(mFlat);
+mTax=lockable(mTax);mCash=lockable(mCash);mHay=lockable(mHay);mStud=lockable(mStud);mEmergency=lockable(mEmergency);
 
 /* ================= ONLINE ================= */
 const API=/(^|\.)directcompare\.dev$/.test(location.hostname)?'https://squatter-online.onrender.com':'';
