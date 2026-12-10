@@ -308,6 +308,7 @@ function render(){
   document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(busy)return;tab=b.dataset.t;render();window.scrollTo(0,0)});
   setTimeout(checkWinner,400);
   ({board:renderBoard,actions:renderActions,spaces:renderSpaces,station:renderStation,rules:renderRules})[tab]();
+  if(S.auction&&tab!=='board'){$('#main').insertAdjacentHTML('afterbegin',`<button class="btn" id="goauc">🔨 Stud ram auction on — ${aucMine(S.auction.turn)&&!isAI(S.auction.turn)?'your bid!':'watch'}</button>`);$('#goauc').onclick=()=>{tab='board';render()}}
 }
 function tiles(list){return `<div class="grid">${list.map((t,i)=>`<button class="tile ${t.c||''}" data-k="${i}"><b>${t.n}</b><small>${t.s||''}</small></button>`).join('')}</div>`}
 function bindTiles(root,list){root.querySelectorAll('.tile').forEach(el=>el.onclick=()=>list[+el.dataset.k].fn())}
@@ -588,6 +589,8 @@ function tuckerCard(c){
 const AI_NAMES=['Dusty','Shazza','Macca','Bazza','Kel'];
 const isAI=i=>!!(S&&S.players[i]&&S.players[i].ai);
 // Computer players are run by one phone: in solo that's yours; online it's the host's.
+let holdTurn=false,autoTok=0;
+function autoEnd(){const tk=++autoTok;setTimeout(()=>{if(tk!==autoTok||!S||!strict()||!S.moved||(S.due&&S.due.length)||S.auction||busy||holdTurn||S.active!==meIdx()||TP().cash<0||$('#modal').classList.contains('open'))return;nextPlayer()},2200)}
 const runsAI=()=>!!(S&&(S.solo||(typeof ON!=='undefined'&&ON&&ON.host)));
 const aiKick=()=>{if(!runsAI()||!isAI(S.active)||aiRunning||busy)return;if(S.moved)nextPlayer();else aiTurn()};
 let aiRunning=false;
@@ -661,7 +664,7 @@ function aiTucker(i){
 async function aiResolve(i,sp){
   const p=S.players[i],n=pens(p),me=i;
   if(sp.ram!=null){const r=RAMS[sp.ram],o=ownerOf(r);
-    if(o==null){if(p.cash>=RAM_PRICE+800)aiDo(p,`${p.name} bought ${r.n} (${money(RAM_PRICE)})`,()=>{S.ramOwner[r.n]=me;p.cash-=RAM_PRICE});else aiDo(p,`${p.name} passes on ${r.n}`)}
+    if(o==null){if(p.cash>=RAM_PRICE+800)aiDo(p,`${p.name} bought ${r.n} (${money(RAM_PRICE)})`,()=>{S.ramOwner[r.n]=me;p.cash-=RAM_PRICE});else aiDo(p,`${p.name} passes on ${r.n} — Bank auction`,()=>startAuction(sp.ram,p.pos,i))}
     else if(o!==me){const ow=S.players[o];aiDo(p,`${p.name} paid ${ow.name} ${money(r.fee)} stud fee`,()=>{p.cash-=r.fee;ow.cash+=r.fee})}
   }else if(sp.amt&&PERPEN.includes(sp.amt)){const x=sp.amt;const k=(x.k==='footrot'&&p.footrot)?0:n;const a=int(remembered(x.k,x.d));
     aiDo(p,`${p.name}: ${x.n} ${money(k*a)}`,()=>{p.cash-=k*a;if(x.k==='fly'&&p.blowfly){p.blowfly=false;returnTucker('blowfly')}});
@@ -710,6 +713,7 @@ async function aiTurn(){
     await aiMove(i,a+b,`${a} + ${b} = ${a+b}`);
     aiRaise(p);await sleep(1400);
   }finally{aiRunning=false}
+  while(S&&S.auction)await new Promise(r=>setTimeout(r,600));
   nextPlayer();
 }
 function setupSolo(){
@@ -788,9 +792,9 @@ function mStud(ri){
   if(focus){const o=ownerOf(focus);
     if(o==null)top=`<div class="card"><b>${focus.n}</b> is still with the Bank — stud fee ${money(focus.fee)}.
       <button class="btn" data-buy="${ri}" ${p.cash<RAM_PRICE?'disabled':''}>Buy for ${money(RAM_PRICE)}</button>${p.cash<RAM_PRICE?`<div class="err">Not enough cash to buy — you have ${money(p.cash)}.</div>`:''}
-      <label>Passed on it? Record the auction winner and bid</label>
+      ${strict()?`<button class="btn alt" id="toauc">Pass — the Bank auctions it to everyone</button><div class="hint">You can still bid in the auction.</div>`:`<label>Passed on it? Record the auction winner and bid</label>
       <div class="row"><select id="aw" class="grow">${S.players.map((q,i)=>`<option value="${i}">${esc(q.name)}</option>`).join('')}</select><input id="ab" type="number" inputmode="numeric" placeholder="Bid" style="width:40%"></div>
-      <button class="btn alt" id="aucgo">Record auction</button>${strict()?'<button class="btn alt" id="dueok">Nobody wants it — it stays with the Bank</button>':''}</div>`;
+      <button class="btn alt" id="aucgo">Record auction</button>`}</div>`;
     else if(o===me)top=`<div class="card"><b>${focus.n}</b> is yours — no fee to pay. 🐏${okBtn()}</div>`;
     else top=`<div class="card"><b>${focus.n}</b> belongs to <b>${esc(S.players[o].name)}</b>.<button class="btn" id="fee">Pay ${esc(S.players[o].name)} the ${money(focus.fee)} stud fee</button></div>`;
   }
@@ -808,6 +812,7 @@ function mStud(ri){
     b.querySelectorAll('[data-buy]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.buy];commit(`${p.name} bought ${r.n} (${money(RAM_PRICE)})`,()=>{S.ramOwner[r.n]=me;p.cash-=RAM_PRICE})});
     b.querySelectorAll('[data-sell]').forEach(x=>x.onclick=()=>{const r=RAMS[+x.dataset.sell];const keep=curDue();if(keep)MODAL_DUE=null;setTimeout(()=>{if(keep&&S.due&&S.due[0]===keep)runDue()},300);commit(`${p.name} sold ${r.n} (${money(RAM_SELL)})`,()=>{delete S.ramOwner[r.n];p.cash+=RAM_SELL})});
     if(q('#fee'))q('#fee').onclick=()=>{const o=S.players[ownerOf(focus)];commit(`${p.name} paid ${o.name} ${money(focus.fee)} stud fee (${focus.n})`,()=>{p.cash-=focus.fee;o.cash+=focus.fee})};
+    if(q('#toauc'))q('#toauc').onclick=()=>{const d=curDue();MODAL_DUE=null;commit(`${p.name} passed on ${focus.n} — Bank auction`,()=>startAuction(ri,d?d.i:p.pos,S.active));tab='board';render()};
     if(q('#aucgo'))q('#aucgo').onclick=()=>{const v=int(q('#ab').value);if(!v)return toast('Enter the winning bid');const w=+q('#aw').value;if(S.players[w].cash<v)return toast(`${S.players[w].name} only has ${money(S.players[w].cash)}`);commit(`${S.players[w].name} won ${focus.n} at auction (${money(v)})`,()=>{S.ramOwner[focus.n]=w;S.players[w].cash-=v})};
   });
 }
@@ -1243,6 +1248,7 @@ const FACES='⚀⚁⚂⚃⚄⚅';
 function drawControls(){
   const c=$('#ctl');if(!c)return;const p=TP();const B=buildBoard();const here=B[p.pos||0];
   const dot=`<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${COLORS[S.active]};vertical-align:-1px"></span>`;
+  if(S.auction){c.innerHTML=aucHTML();bindAuc(c);return}
   if((S.solo||ON)&&isAI(S.active)){
     c.innerHTML=`<div class="row"><div class="grow">${dot} <b>🤖 ${esc(p.name)} is playing…</b><div class="muted">${S.moved?`${S.lastLabel?'Rolled '+S.lastLabel:'Moved '+S.lastN} → ${here.n}`:'Thinking about it…'}</div></div></div>
     <div class="feed">${S.log.slice(0,5).map((l,k)=>`<div${k===0?' class="new"':''}>${esc(l.d)}</div>`).join('')}</div>
@@ -1268,7 +1274,8 @@ function drawControls(){
     ${strict()?'':`<div class="hint" style="text-align:center;margin-top:10px">Using real dice? Tap the total:</div>
     <div class="nums">${[2,3,4,5,6,7,8,9,10,11,12].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>`}`}`;
     c.querySelector('#imp').onclick=()=>mImprove();
-    if(c.querySelector('#skip'))c.querySelector('#skip').onclick=()=>{snapshot();p.miss=(p.miss===true?1:p.miss)-1;S.log.unshift({t:Date.now(),d:`${p.name} missed a throw`});nextPlayer()};
+    const doSkip=()=>{snapshot();p.miss=(p.miss===true?1:p.miss)-1;S.log.unshift({t:Date.now(),d:`${p.name} missed a throw`});nextPlayer()};
+    if(c.querySelector('#skip')){c.querySelector('#skip').onclick=doSkip;if(strict()&&S.active===meIdx()){const tk=++autoTok;setTimeout(()=>{if(tk===autoTok&&S&&TP()===p&&p.miss&&!S.moved&&!$('#modal').classList.contains('open'))doSkip()},2500)}}
     if(c.querySelector('#roll'))c.querySelector('#roll').onclick=rollDice;
     c.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>move(+b.dataset.n,''));
   }else if(strict()&&S.due&&S.due.length){
@@ -1276,9 +1283,18 @@ function drawControls(){
     <div class="warn" style="margin-top:8px">You need to finish <b>${esc(dueName(S.due[0]))}</b>${S.due.length>1?` (then ${S.due.slice(1).map(dueName).join(', ')})`:''} before your turn can end.</div>
     <button class="btn" id="fin">Finish ${esc(dueName(S.due[0]))} ▶</button>`;
     c.querySelector('#fin').onclick=runDue;
+  }else if(strict()&&!holdTurn&&p.cash>=0&&S.active===meIdx()){
+    // turn has run its course — hand over automatically
+    const nx=nextIdx();
+    c.innerHTML=`<div>${dot} <b>${esc(p.name)}</b> ${S.lastLabel?`rolled <b>${S.lastLabel}</b>`:`moved <b>${S.lastN}</b>`} → <b>${here.n}</b></div>
+    <div class="rule" style="margin-top:8px">✅ Turn done — passing to <b>${esc(S.players[nx].name)}</b>…</div>
+    <button class="btn alt" id="hold">Hold on — I want to do something first</button>`;
+    c.querySelector('#hold').onclick=()=>{holdTurn=true;render()};
+    autoEnd();
   }else{
     const nx=nextIdx();
     c.innerHTML=`<div>${dot} <b>${esc(p.name)}</b> ${S.lastLabel?`rolled <b>${S.lastLabel}</b>`:`moved <b>${S.lastN}</b>`} → <b>${here.n}</b></div>
+    ${strict()&&p.cash<0?'<div class="warn" style="margin-top:8px">You\'re in debt — raise cash (tap IN DEBT at the top) before handing over.</div>':''}
     <button class="btn alt" id="again">${strict()?'Rules for '+here.n:'Open '+here.n+' again'}</button>
     <button class="btn" id="next">Next player ▶ ${esc(S.players[nx].name)}</button>`;
     c.querySelector('#again').onclick=()=>here.go();
@@ -1286,8 +1302,55 @@ function drawControls(){
   }
 }
 const nextIdx=()=>(S.active+1)%S.players.length;
+
+/* ---------- Bank auction of a stud ram the lander passed on ----------
+   Open auction, $50 steps. Bidding goes round the table starting after the lander (they may still bid, last).
+   A player who passes is out. Highest bidder wins once everyone else is out; no bids = stays with the Bank. */
+const AUC_STEP=50;
+function aucNext(a,from){const n=S.players.length;for(let k=1;k<=n;k++){const j=(from+k)%n;if(!a.out.includes(j)&&j!==a.by)return j}return -1}
+function startAuction(ri,spIdx,lander){
+  const a={ri,sp:spIdx,lander,high:0,by:-1,out:[],turn:-1};
+  S.players.forEach((q,j)=>{if(q.cash<AUC_STEP)a.out.push(j)});
+  a.turn=aucNext(a,lander);S.auction=a;
+  if(a.turn<0)endAuction();
+}
+function endAuction(){
+  const a=S.auction;if(!a)return;const r=RAMS[a.ri];
+  if(a.by>=0){const w=S.players[a.by];S.ramOwner=S.ramOwner||{};S.ramOwner[r.n]=a.by;w.cash-=a.high;S.log.unshift({t:Date.now(),d:`🔨 ${w.name} won ${r.n} at auction for ${money(a.high)}`})}
+  else S.log.unshift({t:Date.now(),d:`🔨 No bids — ${r.n} stays with the Bank`});
+  S.auction=null;
+  if(S.due&&S.due[0]&&S.due[0].k==='sp'&&S.due[0].i===a.sp)S.due.shift();
+}
+function aucApply(j,bid){const a=S.auction,q=S.players[j],r=RAMS[a.ri];
+  if(bid>0){a.high=bid;a.by=j;S.log.unshift({t:Date.now(),d:`🔨 ${q.name} bids ${money(bid)} for ${r.n}`})}
+  else{a.out.push(j);S.log.unshift({t:Date.now(),d:`🔨 ${q.name} is out of the auction`})}
+  a.turn=aucNext(a,j);if(a.turn<0)endAuction()}
+const aucMin=a=>a.by<0?AUC_STEP:a.high+AUC_STEP;
+const aucMine=j=>ON?j===meIdx():S.solo?j===(S.human||0):true;
+function aucHTML(){const a=S.auction,r=RAMS[a.ri],t=a.turn,q=S.players[t],me=aucMine(t)&&!isAI(t),min=aucMin(a);
+  const inn=S.players.map((x,j)=>j).filter(j=>!a.out.includes(j)),outN=a.out.map(j=>S.players[j].name);
+  return `<div class="card" style="border:2px solid var(--accent)"><b>🔨 Bank auction — ${esc(r.n)}</b>
+  <div class="muted">${esc(S.players[a.lander].name)} passed at ${money(RAM_PRICE)}. Stud fee ${money(r.fee)} · each ram adds $25 per pen to its owner's wool cheque.</div>
+  <div style="font-size:18px;margin:8px 0">${a.by<0?'No bids yet':`Highest bid <b>${money(a.high)}</b> — ${esc(S.players[a.by].name)}`}</div>
+  <div class="muted">Still in: ${inn.map(j=>esc(S.players[j].name)).join(', ')}${outN.length?` · Out: ${outN.map(esc).join(', ')}`:''}</div>
+  ${me?`<label>${ON||S.solo?'Your':esc(q.name)+"'s"} bid — at least ${money(min)} (${ON||S.solo?'you have':'has'} ${money(q.cash)})</label>
+    <div class="row" style="gap:8px"><input id="abid" type="number" inputmode="numeric" step="${AUC_STEP}" value="${min}" class="grow"><button class="btn small" id="abgo" ${q.cash<min?'disabled':''}>Bid</button><button class="btn small alt" id="abpass">Pass</button></div>
+    ${q.cash<min?`<div class="err">Not enough cash to beat ${money(a.high)}.</div>`:''}`
+   :`<div class="hint" style="margin-top:8px">Waiting for <b>${esc(q.name)}</b>${isAI(t)?' 🤖':''} to bid or pass…</div>${ON&&ON.host&&!isAI(t)?`<button class="btn alt" id="abhost">${esc(q.name)} gone quiet? Pass for them (host)</button>`:''}`}</div>`}
+function bindAuc(c){const a=S.auction;const g=c.querySelector('#abgo'),ps=c.querySelector('#abpass');const t=a.turn,q=S.players[t];
+  if(g)g.onclick=()=>{const v=int(c.querySelector('#abid').value);if(v<aucMin(a))return toast(`Bid at least ${money(aucMin(a))}`);if(v>q.cash)return toast(`${q.name} only has ${money(q.cash)}`);
+    aucDo(t,v)};
+  if(ps)ps.onclick=()=>aucDo(t,0);
+  const hp=c.querySelector('#abhost');if(hp)hp.onclick=()=>aucDo(t,0);
+  aucTick()}
+function aucDo(j,bid){if(!S.auction||S.auction.turn!==j)return;snapshot();aucApply(j,bid);save();render()}
+let aucBusy=false;
+function aucTick(){const a=S&&S.auction;if(!a||!runsAI()||!isAI(a.turn)||aucBusy)return;aucBusy=true;
+  setTimeout(()=>{aucBusy=false;const a=S&&S.auction;if(!a||!runsAI()||!isAI(a.turn))return;const j=a.turn,q=S.players[j],r=RAMS[a.ri];
+    const cap=Math.min(q.cash-300,Math.min(650,300+r.fee*4)),bid=aucMin(a);
+    aucDo(j,bid<=cap?bid:0)},1200)}
 function nextPlayer(){
-  S.due=[];let guard=0;S.active=nextIdx();
+  if(S.auction)return toast('Finish the auction first');holdTurn=false;S.due=[];let guard=0;S.active=nextIdx();
   while(TP().miss&&guard++<S.players.length*3){const q=TP();q.miss=(q.miss===true?1:q.miss)-1;S.log.unshift({t:Date.now(),d:`${q.name} missed a throw`});toast(`${q.name} misses this throw`);S.active=nextIdx()}
   S.moved=false;save();render();
   if(runsAI()&&isAI(S.active)&&tab!=='board')setTimeout(aiTurn,900);
