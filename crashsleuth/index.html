@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CrashSleuth: find out why your Windows PC keeps crashing</title>
+<meta name="description" content="CrashSleuth works out why a Windows PC blue-screens, freezes or restarts, explains it in plain English and offers a fix where there's a safe one. Free for Windows 10 and 11.">
+<link rel="canonical" href="https://directcompare.dev/crashsleuth/">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="theme-color" content="#183458">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Find out why your PC keeps crashing">
+<meta property="og:description" content="CrashSleuth explains Windows crashes in plain English, shows its evidence, and tests whether the fix worked. Free.">
+<meta property="og:url" content="https://directcompare.dev/crashsleuth/">
+<meta property="og:image" content="https://directcompare.dev/crashsleuth/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CrashSleuth","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows 10, Windows 11","url":"https://directcompare.dev/crashsleuth/","downloadUrl":"https://apps.microsoft.com/detail/9N7W1RS508CL","author":{"@type":"Person","name":"Steve Moorey"},"offers":{"@type":"Offer","price":"0","priceCurrency":"AUD"}}
+</script>
+<style>
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--navy:#183458;--deep:#10253f;--fault:#ff5c50;--calm:#9cc4e8;--ink:#14202e;--muted:#4d5d6e;--ground:#f3f6fa;--line:#ccd6e1;--link:#1c5796}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 1.0625rem/1.6 Archivo,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}
+h1,h2,h3{text-wrap:balance}
+a{color:var(--link);text-underline-offset:.18em}
+a:focus-visible{outline:3px solid var(--fault);outline-offset:3px;border-radius:2px}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+.top{background:var(--navy);color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 0;flex-wrap:wrap}
+.mark{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none;font-weight:700;font-size:1.2rem;font-stretch:94%}
+.mark img{width:40px;height:40px;border-radius:9px;box-shadow:0 0 0 1px #ffffff40}
+.bar nav{display:flex;gap:24px}
+.bar nav a{color:#dce8f4;text-decoration:none;padding:6px 0}
+.bar nav a:hover{text-decoration:underline}
+.intro{padding:64px 0 60px}
+h1{font-size:clamp(2.65rem,7.4vw,5.4rem);line-height:.98;font-weight:750;font-stretch:84%;letter-spacing:-.018em;max-width:13ch}
+.lede{font-size:1.25rem;line-height:1.5;max-width:39rem;margin-top:24px;color:#dce8f4}
+.get{display:flex;flex-wrap:wrap;align-items:center;gap:16px 26px;margin-top:32px}
+.btn{display:inline-block;background:#fff;color:var(--navy);font-weight:700;text-decoration:none;padding:14px 22px;border-radius:6px}
+.btn:hover{background:#dfeaf5}
+.get .alt{color:#fff}
+.small{margin-top:16px;font-size:1rem;color:#c3d5e7}
+.phone{display:none}
+/* the test, drawn as the pulse line from the CrashSleuth logo */
+.trace{background:var(--deep);padding:40px 0 34px}
+.trace h2{font-size:1.45rem;line-height:1.25;font-weight:700;font-stretch:92%}
+.trace .what{color:#c3d5e7;max-width:43rem;margin-top:8px}
+.spans{display:grid;grid-template-columns:30fr 48fr;margin-top:30px}
+.spans div{padding-right:14px}
+.spans div+div{padding:0 0 0 16px;border-left:2px solid #fff}
+.spans b{display:block;font-size:clamp(1.45rem,3.8vw,2.3rem);line-height:1.12;font-weight:700;font-stretch:84%}
+.spans div:first-child b{color:#ff8a80}
+.spans span{color:#c3d5e7;font-size:1rem;line-height:1.4;display:block;margin-top:5px}
+.trace svg{display:block;width:100%;height:150px;background:linear-gradient(#fff,#fff) 0 0/2px 100% no-repeat;background-position-x:calc(30/78*100% + 1.25px)}
+.trace path{fill:none;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.trace figcaption{color:#c3d5e7;font-size:1rem;max-width:47rem;margin-top:6px}
+section{padding:76px 0 0}
+section h2{font-size:clamp(1.85rem,4.2vw,2.75rem);line-height:1.08;font-weight:720;font-stretch:86%;letter-spacing:-.01em;max-width:22ch}
+.sub{max-width:43rem;margin-top:16px;color:var(--muted)}
+.how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;margin-top:36px;align-items:start}
+.how ol{list-style:none;counter-reset:s}
+.how ol li{counter-increment:s;padding:0 0 28px 50px;position:relative}
+.how ol li::before{content:counter(s);position:absolute;left:0;top:-2px;font-size:1.9rem;line-height:1.2;font-weight:700;font-stretch:80%;color:var(--link)}
+h3{font-size:1.15rem;line-height:1.35;font-weight:700}
+.how ol li p,.checks dd,.rules li{color:var(--muted)}
+.report{background:#fff;border:1px solid var(--line);padding:26px 26px 22px}
+.report h3{font-size:1.35rem;font-stretch:92%}
+.report .sure{margin-top:4px;font-weight:600}
+.report h4{margin:18px 0 6px;font-size:1rem}
+.report ul{list-style:none}
+.report li{display:grid;grid-template-columns:2.4rem 1fr;padding:7px 0;line-height:1.45;border-top:1px solid #e4eaf1}
+.report li b{font-variant-numeric:tabular-nums}
+.report .next{margin-top:14px;padding-top:14px;border-top:1px solid var(--ink)}
+.src{font-size:1rem;color:var(--muted);margin-top:12px}
+.checks{margin-top:32px;border-top:1px solid var(--line)}
+.checks div{display:grid;grid-template-columns:15rem 1fr;gap:24px;padding:18px 0;border-bottom:1px solid var(--line)}
+.checks dt{font-weight:700}
+.checks dd{max-width:43rem}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:12px 56px;margin-top:34px}
+.rules ul{padding-left:1.15em;margin-top:10px}
+.rules li{padding:5px 0}
+.vids{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:32px}
+.vids a{color:var(--ink);text-decoration:none;font-weight:650;line-height:1.4}
+.vids a:hover{text-decoration:underline}
+.vids img{display:block;width:100%;height:auto;aspect-ratio:16/9;margin-bottom:11px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:56px}
+.two h2{font-size:clamp(1.6rem,3.2vw,2.1rem)}
+.two p{margin-top:14px;color:var(--muted)}
+.last{background:var(--navy);color:#fff;margin-top:84px;padding:64px 0}
+.last h2{font-size:clamp(1.85rem,4.2vw,2.75rem);line-height:1.08;font-weight:720;font-stretch:86%}
+.last p{color:#dce8f4;max-width:43rem;margin-top:14px}
+.last p a{color:#fff}
+footer{padding:28px 0 40px;color:var(--muted);font-size:1rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
+@media(max-width:820px){
+ .how,.rules,.two{grid-template-columns:1fr;gap:34px}
+ .checks div{grid-template-columns:1fr;gap:3px}
+ .vids{grid-template-columns:1fr}
+ .intro{padding:36px 0 44px}
+ .bar nav{gap:20px}
+ section{padding-top:60px}
+ .trace svg{height:120px}
+ .phone{display:block}
+}
+@media(max-width:480px){.btn{width:100%;text-align:center}.report{padding:20px 18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap">
+  <div class="bar">
+   <a class="mark" href="/crashsleuth/"><img src="icon.png" alt="" width="40" height="40">CrashSleuth</a>
+   <nav aria-label="On this page"><a href="#how">How it works</a><a href="#rules">Its limits</a><a href="#videos">Videos</a></nav>
+  </div>
+  <div class="intro">
+   <h1>Find out why your PC keeps crashing</h1>
+   <p class="lede">CrashSleuth reads what Windows recorded, checks it against your drivers, drives, memory and recent changes, then tells you in plain English what's most likely wrong and how sure it is. Where there's a safe fix, it offers it.</p>
+   <div class="get">
+    <a class="btn" href="https://apps.microsoft.com/detail/9N7W1RS508CL">Get it free from the Microsoft Store</a>
+    <a class="alt" href="https://github.com/Moorey79/crashsleuth/releases/latest">Or download the installer from GitHub</a>
+   </div>
+   <p class="small">For 64-bit Windows 10 and 11. No account and no ads.</p>
+   <p class="small phone">On your phone? Open directcompare.dev/crashsleuth on the PC that's crashing.</p>
+  </div>
+ </div>
+ <figure class="trace">
+  <div class="wrap">
+   <h2>It tests its own theory</h2>
+   <p class="what">A USB controller on the developer's PC kept dropping out. CrashSleuth suspected a Windows power-saving setting, switched it off, and kept counting.</p>
+   <div class="spans">
+    <div><b>3 dropouts</b><span>in the 30 days before</span></div>
+    <div><b>None</b><span>in the 48 days after, 5 November to 23 December 2026</span></div>
+   </div>
+   <svg viewBox="0 0 780 150" preserveAspectRatio="none" aria-hidden="true">
+    <path stroke="#9cc4e8" d="M0 78H40M94 78H128M182 78H216M270 78H780"/>
+    <path stroke="#ff5c50" d="M40 78h8l9-52 13 106 10-70 6 16h8M128 78h8l9-52 13 106 10-70 6 16h8M216 78h8l9-52 13 106 10-70 6 16h8"/>
+   </svg>
+   <figcaption>The spikes show how many dropouts there were, not the exact days. If the setting had made no difference, all three landing before the change would be about a 1 in 18 fluke. That's good evidence, not proof, so it keeps watching.</figcaption>
+  </div>
+ </figure>
+</header>
+
+<main>
+<section id="how"><div class="wrap">
+ <h2>The driver Windows names often isn't the culprit</h2>
+ <p class="sub">A crash dump shows what was running when the PC went down. Plenty of tools read you that name and stop. CrashSleuth treats it as the first clue.</p>
+ <div class="how">
+  <ol>
+   <li><h3>It gathers the evidence</h3><p>Crash dumps, read with Microsoft's own debugger, plus event logs, error reports, drive health and what changed on the PC before the trouble began.</p></li>
+   <li><h3>It weighs up the explanations</h3><p>Each one gets a score, with the evidence for and against. Facts read from Windows are kept apart from CrashSleuth's own reasoning.</p></li>
+   <li><h3>It offers a fix or a test</h3><p>You choose what to apply. For some faults it can change one setting, compare before and after, then keep the change or put it back.</p></li>
+   <li><h3>It checks whether the fix held</h3><p>The optional background monitor keeps watching, because a fault that turns up once a fortnight isn't fixed after one quiet afternoon.</p></li>
+  </ol>
+  <div>
+   <div class="report">
+    <h3>A device keeps dropping out and being reset</h3>
+    <p class="sure">Confidence: high, score 5</p>
+    <h4>Supports it</h4>
+    <ul>
+     <li><b>+3</b><span>5 non-fatal kernel errors from the VIA USB 3.0 controller</span></li>
+     <li><b>+2</b><span>Dumps say the controller vanished or failed to recover</span></li>
+    </ul>
+    <h4>Looked for, not found</h4>
+    <ul><li><b>0</b><span>Fewer than 3 storage controller resets in 30 days</span></li></ul>
+    <p class="next"><strong>Next check:</strong> reseat the card, check its power cable, and turn off PCI Express power saving as a test.</p>
+   </div>
+   <p class="src">Shortened from the real report that led to the test above, 5 November 2026. The current version is laid out differently.</p>
+  </div>
+ </div>
+</div></section>
+
+<section><div class="wrap">
+ <h2>What a scan looks at</h2>
+ <dl class="checks">
+  <div><dt>Crashes and freezes</dt><dd>Blue screens, restarts with no warning, programs that crash, hardware errors, and older crashes Windows has filed away.</dd></div>
+  <div><dt>Wear and hardware</dt><dd>Drive health, battery wear, memory leaks, temperatures, and drivers, BIOS versions and processors with known faults. If you run HWiNFO, it can use those sensor readings too.</dd></div>
+  <div><dt>Windows itself</dt><dd>Failing updates, damaged system files, slow starts and network dropouts.</dd></div>
+  <div><dt>Things that shouldn't be there</dt><dd>Adware, suspicious startup items and scheduled tasks, and event logs that something has wiped. It isn't an antivirus, so keep yours.</dd></div>
+ </dl>
+</div></section>
+
+<section id="rules"><div class="wrap">
+ <h2>What it won't do, and what it can't</h2>
+ <div class="rules">
+  <div><h3>It won't</h3><ul>
+   <li>Clean your registry or promise a faster PC</li>
+   <li>Fetch drivers from third-party sites</li>
+   <li>Apply a fix you haven't chosen. The one exception is clearing up adware leftovers, which is a setting you control</li>
+   <li>Hide what it changed. Most fixes can be undone, and it says so when one can't</li>
+   <li>Invent a problem. If the PC looks fine, the report says that</li>
+  </ul></div>
+  <div><h3>It can't</h3><ul>
+   <li>Read a crash that left nothing behind, though the monitor helps with the next one</li>
+   <li>See malware that hides itself from Windows</li>
+   <li>Replace a dead fan or reseat your memory</li>
+   <li>Always be certain. When the evidence is thin, it says so instead of guessing</li>
+  </ul></div>
+ </div>
+</div></section>
+
+<section id="videos"><div class="wrap">
+ <h2>Watch it work a case</h2>
+ <p class="sub">Animated films based on real faults, on YouTube. Some contain flashing lights.</p>
+ <div class="vids">
+  <a href="https://youtu.be/4MfABU3g0Rs"><img src="video-kernel.jpg" alt="" width="800" height="450" loading="lazy">Windows blamed the kernel. The kernel didn't do it.</a>
+  <a href="https://youtu.be/xn1W5JiEsWc"><img src="video-logs.jpg" alt="" width="800" height="450" loading="lazy">My PC erased its own logs every time I signed in</a>
+  <a href="https://youtu.be/z4EqFPhG7IM"><img src="video-3am.jpg" alt="" width="800" height="450" loading="lazy">What's still running on your PC at 3 am?</a>
+ </div>
+</div></section>
+
+<section><div class="wrap two">
+ <div>
+  <h2>What leaves your PC</h2>
+  <p>Scans and reports stay on your PC. When a problem has stayed away long enough to count as solved, CrashSleuth asks what fixed it. If you answer, it sends a summary of that case, without your name, your files or your PC's name, so it can learn which conclusions were right.</p>
+  <p>That sharing is on by default. You can untick it on the question itself or turn it off in Settings. The <a href="https://github.com/Moorey79/crashsleuth/blob/main/PRIVACY.md">privacy statement</a> lists everything.</p>
+ </div>
+ <div>
+  <h2>Got a PC nobody can fix?</h2>
+  <p>Take the <a href="https://youtube.com/shorts/CyMZ3WBU2E8">CrashSleuth Challenge</a>. Run a scan, then email the shareable copy of your report to <a href="mailto:reports@directcompare.dev?subject=Challenge">reports@directcompare.dev</a> and say how it went. Fixed or stumped, both count.</p>
+  <p>The best reports earn a lifetime subscription, free whatever happens to the price later. Entries close 31 March 2027, and the full rules are in the video's description.</p>
+ </div>
+</div></section>
+
+<div class="last"><div class="wrap">
+ <h2>Run a scan on it</h2>
+ <p>The Store version is the simplest to install, and the Store keeps it up to date. The GitHub installer isn't code-signed yet, so Windows will probably warn you about it.</p>
+ <div class="get">
+  <a class="btn" href="https://apps.microsoft.com/detail/9N7W1RS508CL">Get it free from the Microsoft Store</a>
+  <a class="alt" href="https://github.com/Moorey79/crashsleuth/releases/latest">Or download the installer from GitHub</a>
+ </div>
+</div></div>
+</main>
+
+<footer><div class="wrap">
+ <span>Made in Australia by Steve Moorey, who also makes <a href="/">DirectCompare</a>.</span>
+ <nav aria-label="More"><a href="https://www.youtube.com/@CrashSleuth">YouTube</a><a href="https://github.com/Moorey79/crashsleuth">GitHub</a><a href="mailto:reports@directcompare.dev">reports@directcompare.dev</a></nav>
+</div></footer>
+</body>
+</html>
