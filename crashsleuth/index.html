@@ -60,13 +60,13 @@ h1{font-size:clamp(2.6rem,6.6vw,4.7rem);line-height:1.03;font-weight:800;letter-
 .trace{border-block:1px solid var(--line);background-color:#000b20;background-image:linear-gradient(#0a24384d 1px,transparent 1px),linear-gradient(90deg,#0a24384d 1px,transparent 1px);background-size:32px 32px;padding:42px 0 36px}
 .trace h2{font-size:1.5rem;line-height:1.25;font-weight:800}
 .trace .what{color:#c4d6e4;max-width:43rem;margin-top:8px}
-.spans{display:grid;grid-template-columns:30fr 53fr;margin-top:30px}
+.spans{display:grid;grid-template-columns:30fr 48fr;margin-top:30px}
 .spans div{padding-right:14px}
 .spans div+div{padding:0 0 0 16px;border-left:2px solid var(--blue)}
 .spans b{display:block;font-size:clamp(1.35rem,3.7vw,2.2rem);line-height:1.15;font-weight:800;color:var(--cyan)}
 .spans div:first-child b{color:var(--fault)}
 .spans span{color:#c4d6e4;font-size:1rem;line-height:1.4;display:block;margin-top:5px}
-.sig{position:relative;height:150px;background:linear-gradient(var(--blue),var(--blue)) calc(30/83*100% + 1.25px) 0/2px 100% no-repeat}
+.sig{position:relative;height:150px;background:linear-gradient(var(--blue),var(--blue)) calc(30/78*100% + 1.25px) 0/2px 100% no-repeat}
 .sig svg{display:block;width:100%;height:100%}
 .sig path{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke:var(--cyan);filter:drop-shadow(0 0 5px #12e6f0aa)}
 .sig path+path{stroke:var(--fault);filter:drop-shadow(0 0 6px #ffb21acc)}
@@ -157,17 +157,17 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}
    <h2>It tests its own theory</h2>
    <p class="what">A USB controller on the developer's PC kept dropping out. CrashSleuth suspected a Windows power-saving setting, switched it off, and kept counting.</p>
    <div class="spans">
-    <div><b>2 dropouts</b><span>in the 30 days before</span></div>
-    <div><b>None</b><span>in the 53 days after, 5 November to 28 December 2026</span></div>
+    <div><b>3 dropouts</b><span>in the 30 days before</span></div>
+    <div><b>None</b><span>in the 48 days after, 5 November to 23 December 2026</span></div>
    </div>
    <div class="sig" aria-hidden="true">
     <svg viewBox="0 0 780 150" preserveAspectRatio="none">
-     <path d="M0 118H42.1M60.1 118H246.6M264.6 118H780"/>
-     <path d="M42.1 118L51.1 34L60.1 118M246.6 118L255.6 34L264.6 118"/>
+     <path d="M0 118H50M70 118H140M160 118H230M250 118H780"/>
+     <path d="M50 118L60 34L70 118M140 118L150 34L160 118M230 118L240 34L250 118"/>
     </svg>
-    <i style="left:6.554%"></i><i style="left:32.771%"></i>
+    <i style="left:7.692%"></i><i style="left:19.231%"></i><i style="left:30.769%"></i>
    </div>
-   <figcaption>It dropped out on 11 October and 2 November. If the setting had made no difference, you'd still see a run like this about 1 time in 8. That's promising, not proof, so it keeps watching.</figcaption>
+   <figcaption>The spikes show how many dropouts there were, not the exact days. If the setting had made no difference, all three landing before the change would be about a 1 in 18 fluke. That's good evidence, not proof, so it keeps watching.</figcaption>
   </div>
  </figure>
 </header>
