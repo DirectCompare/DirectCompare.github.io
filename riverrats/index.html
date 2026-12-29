@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c2a2e">
+<meta name="description" content="River Rats: free Texas Hold'em for phones. Play the computer or 2 to 8 friends online. Play chips only.">
+<title>River Rats</title>
+<style>
+:root{--deep:#0c2a2e;--water:#17464a;--panel:#12363a;--line:#2f6064;--ink:#f8f3e6;--muted:#a9c6c2;--timber:#8a5a34;--timber2:#5d3a20;--brass:#ecb84e;--paper:#fbf7ec;--red:#c4302b;--blue:#1f5fae;--green:#23793f;--bad:#ff9a86}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--deep);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+main{max-width:520px;margin:0 auto;padding:12px 12px calc(28px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif}
+.brand{display:flex;align-items:center;justify-content:center;gap:14px;margin:16px 0 6px}
+.brand svg{width:72px;height:72px}.brand h1{margin:0;font-size:38px;letter-spacing:-.5px}
+.sub{text-align:center;color:var(--muted);margin:0 0 16px}
+.card{background:var(--panel);border-radius:14px;padding:14px;margin-bottom:10px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-weight:800;background:var(--brass);color:#2a1a08;margin-top:10px;font-size:17px}
+.btn.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.small{display:inline-block;width:auto;padding:9px 13px;margin:0;font-size:14px}
+.btn:disabled{opacity:.45}
+input,select{font:inherit;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:11px;width:100%}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+label.chk{display:flex;gap:9px;align-items:center;color:var(--ink)}label.chk input{width:20px;height:20px;flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;align-items:center;gap:8px}.grow{flex:1;min-width:0}
+.muted{color:var(--muted);font-size:14px}.err{color:var(--bad);font-size:14px;margin-top:6px}.center{text-align:center}
+.pad{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.code{font-size:46px;font-weight:900;letter-spacing:8px;color:var(--brass);text-align:center;padding-left:8px}
+
+/* table */
+#t{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 8px calc(8px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px;height:46px;flex:none}
+.top svg{width:32px;height:32px}.top .b{font-weight:800;font-variant-numeric:tabular-nums}.top .muted{font-size:13px}
+.ic{background:var(--panel);border:0;border-radius:10px;min-width:40px;height:36px;font-weight:800}
+.boat{position:relative;flex:1;min-height:270px;margin:6px 4px 0}
+.hull{position:absolute;inset:26px 26px 20px;background:var(--water);border:9px solid var(--timber);border-radius:48% 48% 40% 40% / 30% 30% 22% 22%;box-shadow:0 0 0 3px var(--timber2),inset 0 0 0 3px var(--timber2)}
+.seat{position:absolute;width:88px;transform:translate(-50%,-50%);text-align:center;z-index:2}
+.pod{background:var(--deep);border-radius:11px;padding:4px 4px 5px;box-shadow:0 0 0 1.5px var(--line);position:relative;overflow:hidden}
+.pod .nm{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod .ch{font-size:14.5px;font-weight:800;color:var(--brass);font-variant-numeric:tabular-nums;line-height:1.15}
+.seat.on .pod{box-shadow:0 0 0 3px var(--brass)}
+.seat.win .pod{box-shadow:0 0 0 3px #7ddc9a}
+.seat.fold .nm,.seat.fold .ch,.seat.gone .nm,.seat.gone .ch,.seat.fold .act,.seat.gone .act{opacity:.5}
+.tm{position:absolute;left:0;bottom:0;height:4px;background:var(--brass);width:0}
+.tm.low{background:#ff6a55}
+.mini{position:absolute;left:0;right:0;bottom:calc(100% - 9px);display:flex;justify-content:center;gap:2px}
+.back{width:20px;height:28px;border-radius:4px;background:repeating-linear-gradient(45deg,#a8482f 0 3px,#8d3822 3px 6px);box-shadow:0 0 0 1.5px var(--paper)}
+.pod{z-index:1}.seat .mini.up{bottom:calc(100% + 4px);gap:4px}.seat.high .mini.up{bottom:auto;top:calc(100% + 3px)}.seat.ll .mini.up,.seat.lm .mini.up{inset:0 auto auto calc(100% + 18px)}.seat.rl .mini.up,.seat.rm .mini.up{inset:0 calc(100% + 6px) auto auto}
+.act{font-size:12px;font-weight:700;min-height:17px;color:var(--ink);white-space:nowrap}
+.act.bet{color:var(--brass)}
+.d{position:absolute;right:-7px;top:50%;width:22px;height:22px;border-radius:50%;background:var(--paper);color:#1d2326;font-weight:900;font-size:12px;line-height:22px;z-index:3}
+.mid{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;z-index:1}
+.pot{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;margin-bottom:6px}.pot small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.board{display:flex;justify-content:center;gap:4px}
+.c{--w:44px;width:var(--w);height:calc(var(--w)*1.38);border-radius:calc(var(--w)*.13);background:var(--paper);color:#1d2326;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:.95;font-size:calc(var(--w)*.56);box-shadow:0 1px 3px rgba(0,0,0,.45);flex:none}
+.c i{font-style:normal;font-size:calc(var(--w)*.52)}
+.c.h,.c.d4{color:var(--red)}.c.blue{color:var(--blue)}.c.grn{color:var(--green)}
+.c.slot{background:rgba(12,42,46,.45);box-shadow:inset 0 0 0 1.5px var(--line)}
+.c.dim{filter:brightness(.55)}.c.hit{box-shadow:0 0 0 3px var(--brass)}
+.c.new{animation:flip .35s ease-out}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+.c.s{--w:29px}.c.l{--w:68px}
+.me{flex:none;display:flex;align-items:center;gap:12px;padding:6px 6px 8px}
+.me .hand{display:flex;gap:5px}.me .fold .c{opacity:.4}
+.me .who{flex:1;min-width:0}.me .ch{font-size:25px;font-weight:900;color:var(--brass);font-variant-numeric:tabular-nums;line-height:1.1}
+.me .hn{font-weight:700;font-size:15px;min-height:21px}
+.bar{height:5px;border-radius:3px;background:var(--panel);position:relative;overflow:hidden;margin-top:5px}
+.do{flex:none;min-height:122px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.acts{display:grid;grid-template-columns:1fr 1.25fr 1.25fr;gap:8px}
+.acts button,.go{border:0;border-radius:13px;min-height:58px;font-weight:800;font-size:17px;line-height:1.15;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line)}
+.acts .call{background:var(--paper);color:#1d2326;box-shadow:none}.acts .raise,.go{background:var(--brass);color:#2a1a08;box-shadow:none}
+.acts button:disabled{opacity:.35}
+.pre{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pre button{border:0;border-radius:10px;padding:10px 0;font-weight:700;background:var(--panel);font-size:14.5px}
+.sl{display:flex;gap:8px;align-items:center}.sl button{width:46px;height:42px;border:0;border-radius:10px;background:var(--panel);font-size:22px;font-weight:800}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--brass);height:42px;flex:1}
+.say{text-align:center;font-weight:700;font-size:16px;padding:2px 6px}.say small{display:block;font-weight:500;color:var(--muted);font-size:14px}
+.g2{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+#ov{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;z-index:45;padding:18px;background:rgba(4,16,18,.82);overflow:auto}#ov.on{display:flex}#ov .card{max-width:480px;width:100%}
+.hr{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.hr span:first-child{display:flex;gap:2px}
+#toast{position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--paper);color:#1d2326;font-weight:700;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;width:max-content;max-width:90vw;text-align:center}#toast.show{opacity:1}
+@media (max-height:700px){.seat .c.s{--w:22px}.c.l{--w:56px}.do{min-height:112px}.acts button,.go{min-height:50px}.c{--w:40px}.hull{inset:20px 26px 14px}}
+@media (max-width:350px){.seat{width:78px}.c{--w:37px}}
+@media (prefers-reduced-motion:reduce){.c.new{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="ov"></div><div id="toast" role="status"></div>
+<script>
+// River Rats — cards and hand ranking. Runs in Node and in the page.
+// A card is 0..51: rank = card >> 2 (0 = two … 12 = ace), suit = card & 3 (clubs, diamonds, hearts, spades).
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make();
+  else (root.RR = root.RR || {}).cards = make();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const RANKS = '23456789TJQKA', SUITS = 'cdhs';
+  const CATS = ['High card', 'Pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
+  const ONE = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king', 'ace'];
+  const many = r => (r === 4 ? 'sixes' : ONE[r] + 's');
+  const card = s => RANKS.indexOf(s[0]) * 4 + SUITS.indexOf(s[1]);
+  const cards = s => s.trim().split(/\s+/).map(card);
+  const str = c => RANKS[c >> 2] + SUITS[c & 3];
+
+  // Highest straight in a 13-bit rank mask, as the top rank, or -1. The ace also plays low.
+  function straightTop(m) {
+    for (let t = 12; t >= 4; t--) if (((m >> (t - 4)) & 31) === 31) return t;
+    return (m & 0x100f) === 0x100f ? 3 : -1;
+  }
+  const B = 13;
+  const pack = (cat, a, b, c, d, e) => ((((cat * B + a) * B + b) * B + c) * B + d) * B + e;
+  const cnt = new Int8Array(13), sc = new Int8Array(4), sm = new Int32Array(4);
+
+  // Best five from 5–7 cards, as one number: bigger wins, equal splits.
+  function rank(cs) {
+    cnt.fill(0); sc.fill(0); sm.fill(0);
+    let mask = 0;
+    for (let i = 0; i < cs.length; i++) { const r = cs[i] >> 2, s = cs[i] & 3; cnt[r]++; sc[s]++; sm[s] |= 1 << r; mask |= 1 << r; }
+    let fl = -1;
+    for (let s = 0; s < 4; s++) if (sc[s] >= 5) fl = s;
+    if (fl >= 0) { const t = straightTop(sm[fl]); if (t >= 0) return pack(8, t, 0, 0, 0, 0); }
+    let q = -1, t1 = -1, t2 = -1, p1 = -1, p2 = -1;
+    for (let r = 12; r >= 0; r--) {
+      if (cnt[r] === 4) { if (q < 0) q = r; }
+      else if (cnt[r] === 3) { if (t1 < 0) t1 = r; else if (t2 < 0) t2 = r; }
+      else if (cnt[r] === 2) { if (p1 < 0) p1 = r; else if (p2 < 0) p2 = r; }
+    }
+    const k = [0, 0, 0, 0, 0];
+    const kick = (m, n, x, y) => { let j = 0; for (let r = 12; r >= 0 && j < n; r--) if ((m >> r) & 1 && r !== x && r !== y) k[j++] = r; };
+    if (q >= 0) { kick(mask, 1, q, -1); return pack(7, q, k[0], 0, 0, 0); }
+    if (t1 >= 0 && (t2 >= 0 || p1 >= 0)) return pack(6, t1, Math.max(t2, p1), 0, 0, 0);
+    if (fl >= 0) { kick(sm[fl], 5, -1, -1); return pack(5, k[0], k[1], k[2], k[3], k[4]); }
+    const st = straightTop(mask);
+    if (st >= 0) return pack(4, st, 0, 0, 0, 0);
+    if (t1 >= 0) { kick(mask, 2, t1, -1); return pack(3, t1, k[0], k[1], 0, 0); }
+    if (p2 >= 0) { kick(mask, 1, p1, p2); return pack(2, p1, p2, k[0], 0, 0); }
+    if (p1 >= 0) { kick(mask, 3, p1, -1); return pack(1, p1, k[0], k[1], k[2], 0); }
+    kick(mask, 5, -1, -1); return pack(0, k[0], k[1], k[2], k[3], k[4]);
+  }
+  const category = score => Math.floor(score / B ** 5);
+  function name(score) {
+    const c = category(score), a = Math.floor(score / B ** 4) % B, b = Math.floor(score / B ** 3) % B;
+    const Up = s => s[0].toUpperCase() + s.slice(1);
+    switch (c) {
+      case 8: return a === 12 ? 'Royal flush' : `Straight flush, ${ONE[a]} high`;
+      case 7: return `Four ${many(a)}`;
+      case 6: return `Full house, ${many(a)} over ${many(b)}`;
+      case 5: return `Flush, ${ONE[a]} high`;
+      case 4: return `Straight, ${ONE[a]} high`;
+      case 3: return `Three ${many(a)}`;
+      case 2: return `Two pair, ${many(a)} and ${many(b)}`;
+      case 1: return `Pair of ${many(a)}`;
+      default: return `${Up(ONE[a])} high`;
+    }
+  }
+  // The five cards that make the hand, for highlighting.
+  function bestFive(cs) {
+    if (cs.length <= 5) return cs.slice();
+    const want = rank(cs);
+    for (let i = 0; i < cs.length; i++) {
+      const less = cs.filter((_, j) => j !== i);
+      if (rank(less) === want) return bestFive(less);
+    }
+    return cs.slice(0, 5);
+  }
+  function shuffled(rng) {
+    const d = Array.from({ length: 52 }, (_, i) => i);
+    for (let i = 51; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+    return d;
+  }
+  return { RANKS, SUITS, CATS, card, cards, str, rank, category, name, bestFive, shuffled };
+});
+</script>
+<script>
+// River Rats — no-limit Texas Hold'em, knockout style. Pure rules: no timers or network in here.
+// `now` (ms) and `rng` (0..1) are always passed in, so every game can be replayed in a test.
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./cards'));
+  else (root.RR = root.RR || {}).engine = make(root.RR.cards);
+})(typeof self !== 'undefined' ? self : this, function (C) {
+  const MIN_PLAYERS = 2, MAX_PLAYERS = 8, REBUY_LEVELS = 4;
+  const BLINDS = [[5, 10], [10, 20], [15, 30], [25, 50], [50, 100], [75, 150], [100, 200], [150, 300], [200, 400], [300, 600], [500, 1000], [750, 1500], [1000, 2000], [2000, 4000], [4000, 8000]];
+  const DEFAULTS = { stack: 1000, turnSecs: 30, levelMins: 5, rebuys: 1 };
+  const CHOICES = { stack: [1000, 2000], turnSecs: [15, 30, 60], levelMins: [3, 5, 10], rebuys: [0, 1, 3] };
+  const LEVELS = ['easy', 'medium', 'hard'];
+  const AWAY_MS = 2000, RUNOUT_MS = 1600, SHOW_MS = 10000, QUIET_MS = 5000, REBUY_MS = 15000;
+
+  function cleanSettings(s) {
+    const o = {};
+    for (const k of Object.keys(DEFAULTS)) o[k] = CHOICES[k].includes(Number(s && s[k])) ? Number(s[k]) : DEFAULTS[k];
+    return o;
+  }
+  const blindsAt = level => BLINDS[Math.min(level, BLINDS.length - 1)];
+  const newSeat = (p, chips) => ({
+    pid: p.pid, name: p.name, bot: LEVELS.includes(p.bot) ? p.bot : null, chips, connected: true, timeouts: 0, rebuys: 0,
+    declined: false, quit: false, left: false, bustSeq: 0, inHand: false, cards: [], bet: 0, total: 0, start: chips, folded: false,
+    actedBet: null, last: null, shown: false, raised: 0, won: 0, ready: false
+  });
+
+  function createGame({ seats, settings, now, rng }) {
+    const st = cleanSettings(settings);
+    const G = {
+      settings: st, seats: seats.slice(0, MAX_PLAYERS).map(p => newSeat(p, st.stack)),
+      phase: 'handover', handNo: 0, level: 0, levelEnds: now + st.levelMins * 60000,
+      bb: -1, sb: -1, button: -1, turn: -1, street: 0, deck: [], board: [], currentBet: 0, minRaise: 0, raises: 0,
+      deadline: 0, botAt: 0, seq: 0, results: null, bustCount: 0, frozen: 0, refund: null, note: null
+    };
+    G.bb = Math.floor(rng() * G.seats.length); // random start; the first big blind is the seat after this
+    startHand(G, now, rng);
+    return G;
+  }
+
+  // ---------- small helpers ----------
+  const n = G => G.seats.length;
+  const live = s => s.inHand && !s.folded;
+  const able = s => live(s) && s.chips > 0;
+  const liveSeats = G => G.seats.filter(live);
+  const seatOf = (G, pid) => (pid == null ? undefined : G.seats.find(s => s.pid === pid));
+  const nextWhere = (G, from, ok) => { for (let k = 1; k <= n(G); k++) { const i = (from + k) % n(G); if (ok(G.seats[i])) return i; } return -1; };
+  const prevWhere = (G, from, ok) => { for (let k = 1; k <= n(G); k++) { const i = (from - k + n(G) * 2) % n(G); if (ok(G.seats[i])) return i; } return -1; };
+  const potTotal = G => G.seats.reduce((a, s) => a + s.total, 0);
+  const rebuysOpen = G => G.settings.rebuys > 0 && G.level < REBUY_LEVELS;
+  const canRebuy = (G, s) => !!s && !s.bot && !s.quit && s.chips === 0 && !(s.inHand && inPlay(G)) && s.rebuys < G.settings.rebuys && rebuysOpen(G) && G.phase !== 'over';
+  const inPlay = G => G.phase === 'bet' || G.phase === 'runout';
+
+  function put(s, amount) { const a = Math.min(amount, s.chips); s.chips -= a; s.bet += a; s.total += a; return a; }
+
+  // ---------- starting a hand ----------
+  function startHand(G, now, rng) {
+    while (now >= G.levelEnds) { if (G.level < BLINDS.length - 1) G.level++; G.levelEnds += G.settings.levelMins * 60000; }
+    for (const s of G.seats) {
+      Object.assign(s, { inHand: s.chips > 0 && !s.quit, cards: [], bet: 0, total: 0, start: s.chips, folded: false, actedBet: null, last: null, shown: false, raised: 0, won: 0, ready: false });
+    }
+    const playing = s => s.inHand;
+    const count = G.seats.filter(playing).length;
+    if (count < 2 || !G.seats.some(s => s.inHand && !s.bot)) return finish(G);
+    G.handNo++; G.phase = 'bet'; G.street = 0; G.board = []; G.results = null; G.refund = null; G.note = null; G.seq++;
+    // The big blind always moves on one live seat, so nobody pays it twice running or dodges it.
+    G.bb = nextWhere(G, G.bb, playing);
+    G.sb = prevWhere(G, G.bb, playing);
+    G.button = count === 2 ? G.sb : prevWhere(G, G.sb, playing);
+    G.deck = C.shuffled(rng);
+    for (let r = 0; r < 2; r++) for (let k = 0; k < n(G); k++) { const s = G.seats[(G.sb + k) % n(G)]; if (s.inHand) s.cards.push(G.deck.pop()); }
+    const [sb, bb] = blindsAt(G.level);
+    put(G.seats[G.sb], sb); G.seats[G.sb].last = 'SB ' + G.seats[G.sb].bet;
+    put(G.seats[G.bb], bb); G.seats[G.bb].last = 'BB ' + G.seats[G.bb].bet;
+    G.currentBet = bb; G.minRaise = bb; G.raises = 0;
+    G.turn = G.bb;
+    advance(G, now, rng);
+  }
+
+  // ---------- betting ----------
+  function needsAction(G, i) {
+    const s = G.seats[i];
+    if (!able(s)) return false;
+    if (s.actedBet != null && s.bet >= G.currentBet) return false;
+    const others = G.seats.filter(o => o !== s && live(o));
+    // Everyone else is all-in and already covered: nothing left to decide.
+    if (!others.some(o => o.chips > 0) && s.bet >= Math.max(...others.map(o => o.bet))) return false;
+    return true;
+  }
+  // What the seat to act may do.
+  function options(G, i) {
+    const s = G.seats[i];
+    const toCall = Math.min(Math.max(0, G.currentBet - s.bet), s.chips);
+    const maxTo = s.bet + s.chips;
+    const reopened = s.actedBet == null || G.currentBet - s.actedBet >= G.minRaise; // a short all-in alone doesn't reopen the betting
+    const someoneElse = G.seats.some(o => o !== s && able(o));
+    const canRaise = reopened && someoneElse && maxTo > G.currentBet;
+    return { toCall, canCheck: toCall === 0, canRaise, minTo: Math.min(G.currentBet + G.minRaise, maxTo), maxTo };
+  }
+  function setTurn(G, i, now, rng) {
+    G.turn = i; G.seq++;
+    const s = G.seats[i];
+    G.deadline = now + (s.bot || (s.connected && s.timeouts < 2) ? G.settings.turnSecs * 1000 : AWAY_MS);
+    // Computer players take a moment to think, but hurry once no person is left in the hand.
+    G.botAt = s.bot ? now + (G.seats.some(x => live(x) && !x.bot) ? 800 + Math.floor(rng() * 1200) : 300) : 0;
+  }
+  function advance(G, now, rng) {
+    if (liveSeats(G).length === 1) return uncontested(G, now);
+    for (let k = 1; k <= n(G); k++) { const i = (G.turn + k) % n(G); if (needsAction(G, i)) return setTurn(G, i, now, rng); }
+    endStreet(G, now, rng);
+  }
+  function returnUncalled(G) {
+    const top = [...G.seats].sort((a, b) => b.total - a.total);
+    const extra = top[0].total - top[1].total;
+    if (extra > 0) { top[0].total -= extra; top[0].bet -= extra; top[0].chips += extra; G.refund = { name: top[0].name, amount: extra }; }
+  }
+  function deal(G) { G.street++; const k = G.street === 1 ? 3 : 1; for (let i = 0; i < k; i++) G.board.push(G.deck.pop()); }
+  function endStreet(G, now, rng) {
+    returnUncalled(G);
+    for (const s of G.seats) { s.bet = 0; s.actedBet = null; if (live(s) && s.last !== 'All-in') s.last = null; }
+    G.currentBet = 0; G.minRaise = blindsAt(G.level)[1]; G.raises = 0; G.turn = -1;
+    if (G.street === 3) return showdown(G, now);
+    if (G.seats.filter(able).length <= 1) { // no more betting possible: cards up, run the board out
+      for (const s of liveSeats(G)) s.shown = true;
+      G.phase = 'runout'; G.seq++; G.deadline = now + RUNOUT_MS;
+      return;
+    }
+    deal(G);
+    G.turn = G.button;
+    advance(G, now, rng);
+  }
+
+  // Main pot and side pots, smallest first. Folded money stays in the pots it had reached.
+  function pots(G) {
+    const levels = [...new Set(liveSeats(G).map(s => s.total))].sort((a, b) => a - b).filter(x => x > 0);
+    const out = []; let prev = 0;
+    levels.forEach((L, k) => {
+      const cap = k === levels.length - 1 ? Infinity : L;
+      const amount = G.seats.reduce((a, s) => a + Math.max(0, Math.min(s.total, cap) - prev), 0);
+      out.push({ amount, eligible: G.seats.map((s, i) => i).filter(i => live(G.seats[i]) && G.seats[i].total >= L) });
+      prev = L;
+    });
+    return out;
+  }
+  function showdown(G, now) {
+    const score = G.seats.map(s => (live(s) ? C.rank(s.cards.concat(G.board)) : -1));
+    for (const s of liveSeats(G)) s.shown = true;
+    G.results = pots(G).map(p => {
+      const best = Math.max(...p.eligible.map(i => score[i]));
+      const order = i => (i - G.button - 1 + n(G)) % n(G); // odd chips go round from the button's left
+      const winners = p.eligible.filter(i => score[i] === best).sort((a, b) => order(a) - order(b));
+      const each = Math.floor(p.amount / winners.length); let odd = p.amount - each * winners.length;
+      for (const i of winners) { const got = each + (odd-- > 0 ? 1 : 0); G.seats[i].chips += got; G.seats[i].won += got; }
+      return { amount: p.amount, winners: winners.map(i => G.seats[i].name), contested: p.eligible.length > 1, hand: C.name(best), five: C.bestFive(G.seats[winners[0]].cards.concat(G.board)) };
+    });
+    handOver(G, now, SHOW_MS);
+  }
+  function uncontested(G, now) {
+    returnUncalled(G);
+    const w = liveSeats(G)[0], amount = potTotal(G);
+    w.chips += amount; w.won = amount;
+    G.results = [{ amount, winners: [w.name], contested: false, hand: null, five: [] }];
+    handOver(G, now, QUIET_MS);
+  }
+  function handOver(G, now, wait) {
+    G.phase = 'handover'; G.turn = -1; G.currentBet = 0; G.seq++;
+    for (const s of G.seats) { s.bet = 0; s.total = 0; }
+    // Two out in one hand: whoever started it with more chips finishes higher.
+    G.seats.filter(s => s.inHand && s.chips === 0).sort((a, b) => a.start - b.start).forEach(s => { s.bustSeq = ++G.bustCount; s.declined = false; });
+    if (G.seats.some(s => canRebuy(G, s) && !s.declined && s.connected)) wait = Math.max(wait, REBUY_MS);
+    G.deadline = now + wait;
+  }
+  function finish(G) { G.phase = 'over'; G.turn = -1; G.deadline = 0; G.seq++; }
+  function ranking(G) {
+    const alive = s => s.chips > 0 && !s.quit;
+    return [...G.seats].sort((a, b) => alive(b) - alive(a) || (alive(a) ? b.chips - a.chips : b.bustSeq - a.bustSeq)).map(s => s.name);
+  }
+
+  // ---------- what players can do ----------
+  function doBet(G, i, a, now, rng) {
+    const s = G.seats[i], o = options(G, i);
+    if (a.type === 'fold') { s.folded = true; s.last = 'Fold'; }
+    else if (a.type === 'check') { if (!o.canCheck) return { error: 'There\'s a bet to call' }; s.last = 'Check'; }
+    else if (a.type === 'call') { if (o.canCheck) return { error: 'Nothing to call' }; put(s, o.toCall); s.last = s.chips ? 'Call' : 'All-in'; }
+    else if (a.type === 'raise') {
+      if (!o.canRaise) return { error: 'You can\'t raise here' };
+      const to = Number(a.to);
+      if (!Number.isInteger(to) || to > o.maxTo || (to < o.minTo && to !== o.maxTo)) return { error: `Raise to between ${o.minTo} and ${o.maxTo}` };
+      const by = to - G.currentBet, opening = G.currentBet === 0;
+      put(s, to - s.bet);
+      if (by >= G.minRaise) G.minRaise = by;
+      G.currentBet = to; G.raises++; s.raised++;
+      s.last = s.chips ? (opening ? 'Bet ' : 'Raise ') + to : 'All-in';
+    } else return { error: 'Unknown move' };
+    s.actedBet = G.currentBet;
+    advance(G, now, rng);
+    return {};
+  }
+  function act(G, pid, a, now, rng) {
+    const s = seatOf(G, pid), i = G.seats.indexOf(s);
+    if (!s || !a) return { error: 'Not in this game' };
+    switch (a.type) {
+      case 'fold': case 'check': case 'call': case 'raise': {
+        if (G.phase !== 'bet' || G.turn !== i) return { error: 'Not your turn' };
+        if (a.seq != null && a.seq !== G.seq) return { error: 'Too late — the hand has moved on' };
+        const was = s.timeouts; s.timeouts = 0;
+        const out = doBet(G, i, a, now, rng);
+        if (out.error) s.timeouts = was;
+        return out;
+      }
+      case 'back': s.timeouts = 0; if (G.phase === 'bet' && G.turn === i) G.deadline = now + G.settings.turnSecs * 1000; return {};
+      case 'show': if (G.phase !== 'handover' || !s.cards.length) return { error: 'Nothing to show' }; s.shown = true; return {};
+      case 'rebuy':
+        if (!canRebuy(G, s)) return { error: 'Rebuys have closed' };
+        s.chips = G.settings.stack; s.rebuys++; s.bustSeq = 0; s.inHand = false; s.timeouts = 0; s.declined = false;
+        return {};
+      case 'norebuy': s.declined = true; s.ready = true; return maybeNext(G, now, rng);
+      case 'ready': if (G.phase !== 'handover') return {}; s.ready = true; return maybeNext(G, now, rng);
+      case 'quit': return quit(G, s, i, now, rng);
+    }
+    return { error: 'Unknown move' };
+  }
+  // Skip the wait once every person still involved has tapped on.
+  function maybeNext(G, now, rng) {
+    if (G.phase !== 'handover') return {};
+    const waiting = G.seats.some(s => !s.bot && !s.quit && s.connected && !s.ready && (s.chips > 0 || (canRebuy(G, s) && !s.declined)));
+    if (!waiting) startHand(G, now, rng);
+    return {};
+  }
+  function quit(G, s, i, now, rng) {
+    if (G.phase === 'over') { s.left = true; return {}; } // the result stands, but they aren't dealt into the next game
+    if (s.quit) return {};
+    s.quit = true;
+    if (!s.bustSeq) s.bustSeq = ++G.bustCount;
+    if (inPlay(G) && live(s) && G.phase === 'bet' && s.chips > 0) {
+      s.folded = true; s.last = 'Left';
+      if (G.turn === i || liveSeats(G).length === 1) advance(G, now, rng);
+      else if (!G.seats.some((_, k) => needsAction(G, k))) endStreet(G, now, rng);
+    }
+    return {};
+  }
+
+  // Time passing. `decide(G, seatIndex)` supplies a computer player's move. Returns true if anything changed.
+  function tick(G, now, rng, decide) {
+    if (G.phase === 'over' || G.frozen) return false;
+    if (G.phase === 'bet') {
+      const i = G.turn, s = G.seats[i];
+      if (s.bot && now >= G.botAt) {
+        let out; try { out = doBet(G, i, decide(G, i), now, rng); } catch (e) { out = { error: String(e) }; }
+        if (out.error) passTurn(G, i, now, rng);
+        return true;
+      }
+      if (now < G.deadline) return false;
+      s.timeouts++;
+      passTurn(G, i, now, rng);
+      return true;
+    }
+    if (now < G.deadline) return false;
+    if (G.phase === 'runout') {
+      if (G.board.length < 5) { deal(G); G.seq++; G.deadline = now + RUNOUT_MS; } else showdown(G, now);
+      return true;
+    }
+    startHand(G, now, rng);
+    return true;
+  }
+  const passTurn = (G, i, now, rng) => doBet(G, i, { type: options(G, i).canCheck ? 'check' : 'fold' }, now, rng);
+
+  // ---------- people coming and going ----------
+  function setConnected(G, pid, on, now) {
+    const s = seatOf(G, pid);
+    if (!s || s.connected === on) return;
+    s.connected = on;
+    if (G.phase === 'over') return;
+    const people = G.seats.some(x => !x.bot && x.connected && !x.quit);
+    if (!people && !G.frozen) { G.frozen = now; return; }
+    if (people && G.frozen) { const d = now - G.frozen; G.frozen = 0; G.deadline += d; G.levelEnds += d; if (G.botAt) G.botAt += d; }
+    if (G.phase === 'bet' && G.seats[G.turn] === s) G.deadline = on ? Math.max(G.deadline, now + Math.min(15, G.settings.turnSecs) * 1000) : Math.min(G.deadline, now + AWAY_MS);
+  }
+  const canJoin = G => G.phase !== 'over' && G.level < REBUY_LEVELS && n(G) < MAX_PLAYERS;
+  // Late joiners sit between the last seat and the first, and are dealt in from the next hand.
+  function addSeat(G, p) { if (!canJoin(G)) return false; G.seats.push(newSeat(p, G.settings.stack)); return true; }
+  function repid(G, name, pid) { const s = G.seats.find(x => x.name.toLowerCase() === String(name).toLowerCase()); if (!s || s.bot) return false; s.pid = pid; return true; }
+
+  // ---------- surviving a server restart ----------
+  // Phones hold this, so it has stack sizes only. A hand in progress is wound back to its start.
+  function snapshot(G) {
+    return {
+      v: 1, settings: G.settings, handNo: G.handNo, level: G.level, bb: G.bb, bustCount: G.bustCount, over: G.phase === 'over',
+      seats: G.seats.map(s => ({ name: s.name, bot: s.bot, chips: inPlay(G) && s.inHand ? s.start : s.chips, rebuys: s.rebuys, bustSeq: s.bustSeq, quit: s.quit }))
+    };
+  }
+  function restoreGame(snap, { pidOf, now }) {
+    const st = cleanSettings(snap.settings), num = (x, max) => Math.min(max, Math.max(0, Math.floor(Number(x) || 0)));
+    const list = (Array.isArray(snap.seats) ? snap.seats : []).filter(s => s && typeof s.name === 'string' && s.name.trim()).slice(0, MAX_PLAYERS);
+    const G = {
+      settings: st, phase: snap.over ? 'over' : 'handover', handNo: num(snap.handNo, 1e6), level: num(snap.level, BLINDS.length - 1), levelEnds: now + st.levelMins * 60000,
+      seats: list.map((s, i) => {
+        const bot = LEVELS.includes(s.bot) ? s.bot : null, pid = bot ? 'bot-' + i : pidOf(s.name) || null;
+        return Object.assign(newSeat({ pid, name: s.name.slice(0, 24), bot }, num(s.chips, 1e6)), { connected: !!pid, rebuys: num(s.rebuys, 9), bustSeq: num(s.bustSeq, 1e4), quit: !!s.quit });
+      }),
+      bb: 0, sb: -1, button: -1, turn: -1, street: 0, deck: [], board: [], currentBet: 0, minRaise: 0, raises: 0,
+      deadline: snap.over ? 0 : now + 10000, botAt: 0, seq: 1, results: null, bustCount: num(snap.bustCount, 1e4), frozen: 0, refund: null,
+      note: snap.over ? null : 'The server restarted. That hand was cancelled and all bets went back.'
+    };
+    G.bb = list.length ? num(snap.bb, list.length - 1) : 0;
+    return G;
+  }
+
+  return { MIN_PLAYERS, MAX_PLAYERS, REBUY_LEVELS, BLINDS, DEFAULTS, CHOICES, LEVELS, cleanSettings, blindsAt, createGame, startHand, options, act, tick, pots, potTotal, live, ranking, canRebuy, rebuysOpen, canJoin, setConnected, addSeat, repid, snapshot, restoreGame, inPlay };
+});
+</script>
+<script>
+// River Rats — what one phone is allowed to see. Computer players decide from this too, so they can't peek.
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./cards'), require('./engine'));
+  else (root.RR = root.RR || {}).view = make(root.RR.cards, root.RR.engine);
+})(typeof self !== 'undefined' ? self : this, function (C, E) {
+  function viewFor(G, pid, hostPid) {
+    const me = pid == null ? -1 : G.seats.findIndex(s => s.pid === pid);
+    const seat = G.seats[me];
+    const rank = G.phase === 'over' ? E.ranking(G) : null;
+    const v = {
+      phase: G.phase, handNo: G.handNo, level: G.level, blinds: E.blindsAt(G.level), nextBlinds: G.level + 1 < E.BLINDS.length ? E.blindsAt(G.level + 1) : null,
+      levelEnds: G.levelEnds, settings: G.settings, street: G.street, board: G.board.slice(), pot: E.potTotal(G),
+      pots: E.inPlay(G) && G.seats.some(s => E.live(s) && s.chips === 0) ? E.pots(G).map(p => p.amount) : [],
+      currentBet: G.currentBet, minRaise: G.minRaise, raises: G.raises, turn: G.turn, button: G.button, sb: G.sb, bb: G.bb, seq: G.seq, deadline: G.deadline,
+      results: G.results, refund: G.refund, note: G.note, ranking: rank, rebuysOpen: E.rebuysOpen(G),
+      seats: G.seats.map((s, i) => {
+        const see = s.cards.length > 0 && (i === me || s.shown);
+        return {
+          name: s.name, bot: s.bot, chips: s.chips, bet: s.bet, total: s.total, inHand: s.inHand, folded: s.folded, allin: E.live(s) && s.chips === 0 && E.inPlay(G),
+          connected: s.connected, away: !s.bot && (!s.connected || s.timeouts >= 2), quit: s.quit, out: s.chips === 0 && !(s.inHand && E.inPlay(G)), last: s.last, raised: s.raised, won: s.won,
+          shown: s.shown, cards: see ? s.cards.slice() : null, hand: see && G.board.length >= 3 && !s.folded ? C.name(C.rank(s.cards.concat(G.board))) : null
+        };
+      }),
+      you: { i: me, name: seat ? seat.name : null, isHost: !!seat && seat.pid === hostPid, canRebuy: E.canRebuy(G, seat), rebuysLeft: seat ? G.settings.rebuys - seat.rebuys : 0, declined: !!seat && seat.declined, ready: !!seat && seat.ready, idle: !!seat && seat.timeouts >= 2, act: null },
+      snap: E.snapshot(G)
+    };
+    if (seat && G.phase === 'bet' && G.turn === me) v.you.act = E.options(G, me);
+    return v;
+  }
+  return { viewFor };
+});
+</script>
+<script>
+// River Rats — computer players. They get the same view as a person in that seat: own cards, the board and the betting.
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./cards'), require('./view'));
+  else (root.RR = root.RR || {}).bots = make(root.RR.cards, root.RR.view);
+})(typeof self !== 'undefined' ? self : this, function (C, V) {
+  // Bill Chen's starting-hand score: aces 20, a bad hand around zero.
+  function chen(a, b) {
+    let hi = a >> 2, lo = b >> 2; if (lo > hi) [hi, lo] = [lo, hi];
+    const pts = r => (r === 12 ? 10 : r === 11 ? 8 : r === 10 ? 7 : r === 9 ? 6 : (r + 2) / 2);
+    if (hi === lo) return Math.max(5, pts(hi) * 2);
+    const gap = hi - lo - 1;
+    let s = pts(hi) - (gap === 0 ? 0 : gap === 1 ? 1 : gap === 2 ? 2 : gap === 3 ? 4 : 5);
+    if ((a & 3) === (b & 3)) s += 2;
+    if (gap <= 1 && hi < 10) s += 1;
+    return s;
+  }
+  // Chance of winning against hands dealt at random from the cards this seat can't see.
+  // `tight[k]` is the weakest starting hand (Chen score) opponent k is assumed to hold, judged by their betting.
+  function equity(mine, board, tight, runs, rng) {
+    const seen = new Set(mine.concat(board)), deck = [];
+    for (let c = 0; c < 52; c++) if (!seen.has(c)) deck.push(c);
+    const need = 5 - board.length; let won = 0;
+    for (let r = 0; r < runs; r++) {
+      let top = deck.length;
+      const draw = () => { const j = Math.floor(rng() * top); top--; const c = deck[j]; deck[j] = deck[top]; deck[top] = c; return c; };
+      const hands = tight.map(min => {
+        let a, b;
+        for (let t = 0; t < 12; t++) { a = draw(); b = draw(); if (min <= 0 || chen(a, b) >= min || t === 11) break; top += 2; }
+        return [a, b];
+      });
+      const full = board.slice(); for (let k = 0; k < need; k++) full.push(draw());
+      const me = C.rank(mine.concat(full)); let same = 1, lost = false;
+      for (const h of hands) { const o = C.rank(h.concat(full)); if (o > me) { lost = true; break; } if (o === me) same++; }
+      if (!lost) won += 1 / same;
+    }
+    return won / runs;
+  }
+
+  const STYLE = {
+    easy: { runs: 60, noise: 0.16, reads: 0, loose: 0.09, value: 0.70, bluff: 0.03, raiseOften: 0.35 },
+    medium: { runs: 160, noise: 0.06, reads: 0.5, loose: 0.02, value: 0.62, bluff: 0.07, raiseOften: 0.65 },
+    hard: { runs: 320, noise: 0, reads: 1, loose: 0, value: 0.58, bluff: 0.11, raiseOften: 0.85 }
+  };
+
+  function decideFrom(v, level, rng) {
+    const st = STYLE[level] || STYLE.medium, me = v.seats[v.you.i], act = v.you.act, bb = v.blinds[1];
+    const foes = v.seats.filter((s, i) => i !== v.you.i && s.inHand && !s.folded);
+    const start = chen(me.cards[0], me.cards[1]);
+    const pass = () => ({ type: act.canCheck ? 'check' : 'fold' });
+    const call = () => ({ type: act.canCheck ? 'check' : 'call' });
+    const raiseTo = to => {
+      if (!act.canRaise) return call();
+      to = Math.round(to / 5) * 5;
+      if (to >= me.bet + me.chips * 0.75) to = act.maxTo; // nearly all-in: go all the way
+      return { type: 'raise', to: Math.min(act.maxTo, Math.max(act.minTo, to)) };
+    };
+    const potNow = v.pot + act.toCall;
+
+    if (v.street === 0) {
+      const stackBB = (me.chips + me.bet) / bb, n = v.seats.filter(s => s.inHand).length;
+      const behind = v.seats.filter((s, i) => i !== v.you.i && s.inHand && !s.folded).length;
+      const late = v.you.i === v.button || behind <= 2;
+      const mood = (rng() - 0.5) * (level === 'easy' ? 6 : level === 'medium' ? 2 : 1);
+      const score = start + mood + (late ? 1.5 : 0) + (n <= 3 ? 2.5 : n <= 5 ? 1 : 0);
+      const price = act.toCall / Math.max(1, me.chips + me.bet);
+      if (level !== 'easy' && stackBB <= 9) { // short stack: all-in or fold
+        const bar = v.raises === 0 ? 7.5 - (9 - stackBB) * 0.45 : 9.5 - (9 - stackBB) * 0.3;
+        return score >= bar ? (act.canRaise ? { type: 'raise', to: act.maxTo } : call()) : pass();
+      }
+      if (v.raises === 0) {
+        if (score >= (level === 'easy' ? 11 : 8.5) && rng() < st.raiseOften + 0.1) return raiseTo(bb * (2.5 + (rng() < 0.4 ? 0.5 : 0)) + (v.pot - bb * 1.5) * 0.7);
+        if (level === 'easy' ? score >= 3.5 : score >= 7) return call();
+        return pass();
+      }
+      const needs = 8.5 + (v.raises - 1) * 2.5 + price * (level === 'hard' ? 8 : 6) - (level === 'easy' ? 3 : 0) - (act.toCall <= bb * 1.5 ? 2 : 0);
+      if (score >= needs + 5 && rng() < st.raiseOften) return raiseTo(v.currentBet * 2.8 + me.bet);
+      return score >= needs ? call() : pass();
+    }
+
+    const tight = foes.map(f => Math.min(9, f.raised * 3) * st.reads);
+    let eq = equity(me.cards, v.board, tight, st.runs, rng) + (rng() - 0.5) * st.noise;
+    const fair = 1 / (foes.length + 1);
+    // Someone betting into us usually has something; better players allow for that.
+    if (act.toCall > 0) eq -= st.reads * Math.min(0.12, 0.10 * act.toCall / Math.max(1, v.pot - act.toCall));
+    const strong = eq >= Math.max(st.value - (foes.length - 1) * 0.06, fair + 0.12);
+    const size = f => v.currentBet + potNow * f;
+
+    if (act.canCheck) {
+      if (strong && rng() < st.raiseOften) return raiseTo(size(eq > 0.82 ? 0.75 : 0.55));
+      const bluffing = rng() < st.bluff * (foes.length === 1 ? 2.2 : 0.8);
+      return bluffing ? raiseTo(size(0.5)) : call();
+    }
+    const odds = act.toCall / potNow;
+    if (eq > 0.8 && rng() < st.raiseOften && v.raises < 4) return raiseTo(size(0.8));
+    if (strong && eq > 0.7 && v.raises < 2 && rng() < st.raiseOften * 0.5) return raiseTo(size(0.6));
+    if (eq + st.loose >= odds + 0.02) return call();
+    if (level === 'hard' && foes.length === 1 && v.raises === 1 && v.street < 3 && eq > 0.25 && rng() < 0.08) return raiseTo(size(0.7));
+    return pass();
+  }
+  const decide = (G, i, rng) => decideFrom(V.viewFor(G, G.seats[i].pid, null), G.seats[i].bot, rng);
+  return { chen, equity, decideFrom, decide };
+});
+</script>
+<script>
+/* ===== River Rats — Texas Hold'em. Online: the server runs the game. Solo: the same rules run right here. ===== */
+const API=/(^|\.)directcompare\.dev$/.test(location.hostname)?'https://squatter-online.onrender.com':'';
+const LOGO=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="River Rats"><rect width="120" height="120" rx="26" fill="#17464a"/><path d="M0 88 Q15 80 30 88 T60 88 T90 88 T120 88 V94 A26 26 0 0 1 94 120 H26 A26 26 0 0 1 0 94Z" fill="#0c2a2e"/><g transform="rotate(9 86 50)"><rect x="68" y="24" width="36" height="50" rx="5" fill="#f8f3e6"/><path d="M86 36 C80 44 74 47 74 53 a6 6 0 0 0 10.500 4 L82 64 h8 L87.500 57 a6 6 0 0 0 10.500-4 C98 47 92 44 86 36Z" fill="#1d2326"/></g><path d="M22 90 C18 66 28 48 48 46 C62 45 74 56 88 66 C92 69 91 74 86 75 C80 77 76 79 74 90Z" fill="#8a5a34"/><path d="M40 90 C42 78 54 74 70 78 L74 90Z" fill="#d9a869"/><circle cx="42" cy="48" r="10" fill="#8a5a34"/><circle cx="42" cy="48" r="5.500" fill="#d9a869"/><circle cx="64" cy="60" r="3.600" fill="#14100c"/><circle cx="65.200" cy="58.800" r="1.200" fill="#fff"/><circle cx="89" cy="69" r="4" fill="#2a1a10"/><path d="M80 73 L98 80 M79 75 L94 86" stroke="#f8f3e6" stroke-width="1.600" stroke-linecap="round"/><path d="M0 93 Q15 85 30 93 T60 93 T90 93 T120 93" fill="none" stroke="#5fb3ad" stroke-width="3"/></svg>`;
+const {cards:C,engine:E,view:VW,bots:B}=RR;
+const SESS='rr.session',ROOMC='rr.room.',SET='rr.settings',SOLO='rr.solo',NM='rr.name';
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>Number(n).toLocaleString('en-AU');
+const ls={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const rng=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296};
+let ON=null,ROOM=null,V=null,G=null,es=null,waitES=null,VIEW='home',skew=0,panel=false,raiseTo=0,seenBoard=0,seenHand=0,buzzed=0,noted='',busy=false;
+let SETTINGS={...E.DEFAULTS,foes:4,level:'medium',four:false,...ls.get(SET,{})};
+const saveSet=()=>ls.set(SET,SETTINGS);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2800)}
+async function api(path,data){try{const r=await fetch(API+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});let j={};try{j=await r.json()}catch(e){}j.ok=r.ok;j.status=r.status;return j}catch(e){return{ok:false,status:0,error:'No connection. Check your signal and try again.'}}}
+const brand=sub=>`<div class="brand">${LOGO}<h1>River Rats</h1></div>${sub?`<p class="sub">${sub}</p>`:''}`;
+
+/* ===== cards ===== */
+const SYM=['♣','♦','♥','♠'],SN=['clubs','diamonds','hearts','spades'];
+function cardEl(c,cls=''){const s=c&3,r=C.RANKS[c>>2],col=SETTINGS.four?['grn','blue','h',''][s]:['','d4','h',''][s];return `<span class="c ${col} ${cls}" role="img" aria-label="${r==='T'?'10':r} of ${SN[s]}">${r==='T'?'10':r}<i>${SYM[s]}</i></span>`}
+
+/* ===== solo ===== */
+function soloStart(){const names=['Dusty','Shazza','Macca','Bazza','Kel','Robbo','Davo'];const lv=i=>SETTINGS.level==='mixed'?E.LEVELS[i%3]:SETTINGS.level;
+  const me=(ls.get(NM,'')||'You').slice(0,16);
+  G=E.createGame({seats:[{pid:'me',name:me}].concat(names.slice(0,SETTINGS.foes).map((n,i)=>({pid:'b'+i,name:n+' 🤖',bot:lv(i)}))),settings:SETTINGS,now:Date.now(),rng});
+  V=null;panel=false;soloSync()}
+function soloSync(){ls.set(SOLO,{t:Date.now(),G});applyView({...VW.viewFor(G,'me','me'),now:Date.now()})}
+function soloResume(){const s=ls.get(SOLO,null);if(!s||!s.G||!s.G.seats||s.G.phase==='over')return false;G=s.G;const me=G.seats[0];if(!G.frozen){me.connected=true;E.setConnected(G,'me',false,s.t)}E.setConnected(G,'me',true,Date.now());V=null;soloSync();return true}
+setInterval(()=>{if(!G||G.phase==='over')return;if(G.phase==='bet'&&G.turn===0)return; // no clock on you when it's only the computer waiting
+  if(E.tick(G,Date.now(),rng,(g,i)=>B.decide(g,i,Math.random)))soloSync()},250);
+
+/* ===== online ===== */
+const saveSess=()=>ls.set(SESS,{code:ON.code,pid:ON.pid,name:ON.name});
+function cacheRoom(){if(ON&&ROOM)ls.set(ROOMC+ON.code,{game:'riverrats',started:ROOM.started,lobby:ROOM.lobby,rr:V?V.snap:null})}
+function goOnline(s){G=null;ON={code:s.code,pid:s.pid,name:s.name,host:false};ROOM=null;V=null;panel=false;saveSess();try{history.replaceState(null,'',location.pathname)}catch(e){}connect();render()}
+function connect(){if(es)es.close();es=new EventSource(API+'/api/events?code='+ON.code+'&pid='+ON.pid);
+  es.onmessage=e=>{try{applyRoom(JSON.parse(e.data))}catch(x){console.error(x)}};
+  es.addEventListener('rr',e=>{try{if(ON)applyView(JSON.parse(e.data))}catch(x){console.error(x)}});
+  es.addEventListener('gone',()=>{es.close();es=null;recover()})}
+async function recover(){if(!ON)return;const cache=ls.get(ROOMC+ON.code,null);
+  if(cache){const r=await api('/api/restore',{code:ON.code,name:ON.name,room:cache});if(r.ok){ON.pid=r.pid;saveSess();connect();return}
+    if(r.status===409){const j=await api('/api/join',{code:ON.code,name:ON.name});if(j.ok){ON.pid=j.pid;saveSess();connect();return}}}
+  toast('That game has ended');leaveOnline()}
+function applyRoom(room){if(!ON)return;ROOM=room;ON.host=!!room.host&&room.host.toLowerCase()===ON.name.toLowerCase();if(!room.started)V=null;cacheRoom();if(!V)render()}
+function leaveOnline(){if(es)es.close();es=null;ON=null;ROOM=null;V=null;panel=false;ls.del(SESS);VIEW='home';render()}
+
+function applyView(v){skew=v.now-Date.now();const same=V&&V.seq===v.seq&&V.phase===v.phase;if(!same)panel=false;
+  if(!V||v.handNo!==seenHand){seenBoard=V?0:v.board.length;seenHand=v.handNo}
+  V=v;if(ON){cacheRoom()}wake();
+  if(v.note&&v.note!==noted)toast(v.note);noted=v.note||'';
+  if(v.you.act&&buzzed!==v.seq){buzzed=v.seq;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+  if(panel&&same)return light();
+  render()}
+async function act(a){if(busy)return;
+  if(G){const r=E.act(G,'me',a,Date.now(),rng);if(r.error)toast(r.error);soloSync();return}
+  busy=true;const r=await api('/api/rr/act',{code:ON.code,pid:ON.pid,action:a});busy=false;if(!r.ok)toast(r.error||'That didn\'t work');return r}
+
+/* ===== menus ===== */
+function render(){
+  if(V)return table();
+  if(ON){if(!ROOM||ROOM.started){$('#app').innerHTML=`<main>${brand()}<div class="card center">Connecting…</div></main>`;return}return lobby()}
+  ({home,solo:soloScreen,host:hostScreen,join:()=>joinScreen('')}[VIEW]||home)();
+}
+const nav=v=>()=>{VIEW=v;render()};
+function home(){const s=ls.get(SOLO,null),can=s&&s.G&&s.G.phase!=='over';
+  $('#app').innerHTML=`<main>${brand('Texas Hold\'em. Last one afloat wins.')}
+  <div class="card">${can?'<button class="btn" id="res" style="margin-top:0">Carry on your game</button>':''}<button class="btn ${can?'alt':''}" id="solo" ${can?'':'style="margin-top:0"'}>Play the computer</button><button class="btn alt" id="host">Host an online game</button><button class="btn alt" id="join">Join a game</button><button class="btn alt" id="rules">How to play</button></div>
+  <p class="muted center">Play chips only. They can't be bought, sold or cashed out.</p><p class="center"><a href="/games/" style="color:var(--muted)">More games</a></p></main>`;
+  if(can)$('#res').onclick=()=>{if(!soloResume())render()};$('#solo').onclick=nav('solo');$('#host').onclick=nav('host');$('#join').onclick=nav('join');$('#rules').onclick=rules}
+const sel=(id,label,opts,val)=>`<div><label for="${id}">${label}</label><select id="${id}">${opts.map(([v,t])=>`<option value="${v}" ${String(v)===String(val)?'selected':''}>${t}</option>`).join('')}</select></div>`;
+const LV=[['easy','Easy'],['medium','Medium'],['hard','Hard']];
+const setForm=on=>`<div class="two">${sel('s-stack','Starting chips',[[1000,'1,000'],[2000,'2,000 (longer)']],SETTINGS.stack)}${sel('s-levelMins','Blinds go up every',[[3,'3 minutes'],[5,'5 minutes'],[10,'10 minutes']],SETTINGS.levelMins)}${sel('s-rebuys','Rebuys each',[[0,'None'],[1,'1'],[3,'3']],SETTINGS.rebuys)}${on?sel('s-turnSecs','Time to act',[[15,'15 seconds'],[30,'30 seconds'],[60,'60 seconds']],SETTINGS.turnSecs):''}</div><p class="muted" style="margin-bottom:0">Rebuys are open for the first ${E.REBUY_LEVELS} blind levels.</p>`;
+function bindSet(){for(const k of ['stack','levelMins','rebuys','turnSecs','foes'])if($('#s-'+k))$('#s-'+k).onchange=e=>{SETTINGS[k]=Number(e.target.value);saveSet()};if($('#s-level'))$('#s-level').onchange=e=>{SETTINGS.level=e.target.value;saveSet()}}
+function soloScreen(){$('#app').innerHTML=`<main>${brand()}<div class="card"><h2 style="margin:0">Play the computer</h2><label for="nm">Your name</label><input id="nm" maxlength="16" value="${esc(ls.get(NM,''))}" placeholder="You">
+  <div class="two">${sel('s-foes','Opponents',[1,2,3,4,5,6,7].map(n=>[n,n]),SETTINGS.foes)}${sel('s-level','How good are they?',LV.concat([['mixed','A mix']]),SETTINGS.level)}</div>${setForm(false)}
+  <button class="btn" id="go">Deal me in</button><button class="btn alt" id="bk">Back</button></div></main>`;
+  bindSet();$('#bk').onclick=nav('home');$('#go').onclick=()=>{ls.set(NM,$('#nm').value.trim());soloStart()}}
+function hostScreen(){$('#app').innerHTML=`<main>${brand()}<div class="card"><h2 style="margin:0">Host an online game</h2><label for="nm">Your name</label><input id="nm" maxlength="16" value="${esc(ls.get(NM,''))}">
+  <label class="chk" style="margin-top:14px"><input type="checkbox" id="listed" checked> Show in the open games list (you approve who joins)</label><div class="err" id="err"></div><button class="btn" id="go">Create game</button><button class="btn alt" id="bk">Back</button></div></main>`;
+  $('#bk').onclick=nav('home');$('#go').onclick=async()=>{const name=$('#nm').value.trim();if(!name)return $('#err').textContent='Enter your name';ls.set(NM,name);$('#go').disabled=true;$('#go').textContent='Creating…';
+    const r=await api('/api/create',{name,game:'riverrats',listed:$('#listed').checked});if(!r.ok){$('#go').disabled=false;$('#go').textContent='Create game';return $('#err').textContent=r.error||'Could not create the game'}goOnline(r)}}
+function joinScreen(pre){$('#app').innerHTML=`<main>${brand()}<div class="card"><h2 style="margin:0">Join a game</h2><label for="nm">Your name</label><input id="nm" maxlength="16" value="${esc(ls.get(NM,''))}"><label for="code">Game code</label><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:6px;font-size:22px;font-weight:800" value="${esc(pre)}">
+  <p class="muted" style="margin-bottom:0">Coming back to a game? Use exactly the same name.</p><div class="err" id="err"></div><button class="btn" id="go">Join</button></div>
+  <div class="card"><div class="row"><b class="grow">Open games</b><button class="btn small alt" id="ref">Refresh</button></div><div id="games" class="muted" style="margin-top:8px">Looking…</div></div><button class="btn alt" id="bk">Back</button></main>`;
+  $('#bk').onclick=nav('home');
+  const list=async()=>{const r=await api('/api/games?game=riverrats');const el=$('#games');if(!el)return;if(!r.ok){el.textContent='The server isn\'t answering yet. It can take a minute to wake up, so try Refresh.';return}
+    el.innerHTML=r.games.length?r.games.map((g,k)=>`<div class="pad"><div class="grow"><b>${esc(g.host)}'s game</b><div class="muted">${g.players} of 8 seats taken</div></div><button class="btn small" data-g="${k}">Ask to join</button></div>`).join(''):'No open games right now. Host one and send your mates the code.';
+    el.querySelectorAll('[data-g]').forEach(x=>x.onclick=async()=>{const name=$('#nm').value.trim();if(!name){$('#err').textContent='Enter your name first';$('#nm').focus();return}ls.set(NM,name);const g=r.games[+x.dataset.g],q=await api('/api/request',{code:g.code,name});if(!q.ok)return toast(q.error||'Could not ask');waitScreen(q,g.host)})};
+  $('#ref').onclick=list;list();
+  $('#go').onclick=async()=>{const code=$('#code').value.trim().toUpperCase(),name=$('#nm').value.trim();if(!name)return $('#err').textContent='Enter your name';if(code.length!==4)return $('#err').textContent='Enter the 4-letter code';ls.set(NM,name);const r=await api('/api/join',{code,name});if(!r.ok)return $('#err').textContent=r.error||'Could not join';goOnline(r)}}
+function waitScreen(rq,host){$('#app').innerHTML=`<main>${brand()}<div class="card center"><p>Asked <b>${esc(host)}</b> to let you in as <b>${esc(rq.name)}</b>.</p><p class="muted">Keep this open. You'll go straight in when they accept.</p><button class="btn alt" id="cx">Cancel</button></div></main>`;
+  $('#cx').onclick=async()=>{if(waitES)waitES.close();await api('/api/cancel',{code:rq.code,rid:rq.rid,pid:rq.pid});VIEW='join';render()};
+  if(waitES)waitES.close();waitES=new EventSource(API+'/api/events?code='+rq.code);
+  waitES.onmessage=e=>{let r;try{r=JSON.parse(e.data)}catch(x){return}if(r.lobby.some(l=>l.name.toLowerCase()===rq.name.toLowerCase())){waitES.close();goOnline({code:rq.code,pid:rq.pid,name:rq.name});return}if(!(r.pending||[]).some(x=>x.rid===rq.rid)){waitES.close();VIEW='join';render();toast(`${host} said no this time`)}}}
+function lobby(){const link=location.origin+location.pathname+'?join='+ROOM.code,n=ROOM.lobby.length,lv=l=>(LV.find(x=>x[0]===l)||LV[1])[1];
+  $('#app').innerHTML=`<main>${brand()}<div class="card center"><span class="muted">Game code</span><div class="code">${ROOM.code}</div><button class="btn alt" id="copy">Send the link</button></div>
+  <div class="card"><b>Players, ${n} of 8</b><div style="margin-top:8px">${ROOM.lobby.map(p=>`<div class="pad"><div class="grow"><b>${esc(p.name)}</b> <span class="muted">${p.bot?lv(p.level):p.name===ROOM.host?'host':''}</span></div>${p.bot&&ON.host?`<button class="btn small alt" data-rm="${esc(p.name)}">Remove</button>`:''}</div>`).join('')}</div>
+  ${ON.host&&n<8?`<div class="row" style="margin-top:8px"><div class="grow"><select id="blv" aria-label="Computer player level">${LV.map(([v,t])=>`<option value="${v}" ${v===SETTINGS.level?'selected':''}>${t}</option>`).join('')}</select></div><button class="btn small" id="bot" style="padding:12px">Add computer player</button></div>`:''}</div>
+  ${(ROOM.pending||[]).length?`<div class="card"><b>Asking to join</b>${ROOM.pending.map(r=>`<div class="pad"><b class="grow">${esc(r.name)}</b>${ON.host?`<button class="btn small" data-acc="${esc(r.rid)}">Accept</button><button class="btn small alt" data-rej="${esc(r.rid)}">Reject</button>`:''}</div>`).join('')}</div>`:''}
+  ${ON.host?`<div class="card">${setForm(true)}<button class="btn" id="start" ${n<2?'disabled':''}>${n<2?'Need one more player':`Deal for ${n} players`}</button></div>`:`<div class="card center">Waiting for ${esc(ROOM.host)} to deal…</div>`}
+  <button class="btn alt" id="rules">How to play</button><button class="btn alt" id="leave">Leave</button></main>`;
+  bindSet();$('#rules').onclick=rules;
+  $('#copy').onclick=async()=>{try{if(navigator.share){await navigator.share({title:'River Rats',text:'Poker? Code '+ROOM.code,url:link});return}await navigator.clipboard.writeText(link);toast('Link copied')}catch(e){if(e.name!=='AbortError')toast('Give them the code: '+ROOM.code)}};
+  $('#leave').onclick=async()=>{await api('/api/leave',{code:ON.code,pid:ON.pid});leaveOnline()};
+  const host=async(p,d)=>{const r=await api(p,{code:ON.code,pid:ON.pid,...d});if(!r.ok)toast(r.error||'That didn\'t work')};
+  if($('#blv'))$('#blv').onchange=e=>{SETTINGS.level=e.target.value;saveSet()};
+  if($('#bot'))$('#bot').onclick=()=>host('/api/bot',{level:$('#blv').value});
+  $$('[data-rm]').forEach(x=>x.onclick=()=>host('/api/bot',{remove:x.dataset.rm}));
+  $$('[data-acc],[data-rej]').forEach(x=>x.onclick=()=>host('/api/decide',{rid:x.dataset.acc||x.dataset.rej,accept:!!x.dataset.acc}));
+  if($('#start'))$('#start').onclick=()=>{$('#start').disabled=true;host('/api/rr/start',{settings:SETTINGS})}}
+
+/* ===== the table ===== */
+// Where opponents sit, clockwise from your left, as [x%, y%] of the boat.
+const P={ll:[12,82],lm:[12,38],tl:[20,13],tc:[50,10],tr:[80,13],rm:[88,38],rl:[88,82]};
+const SPOTS=[[],['tc'],['tl','tr'],['lm','tc','rm'],['lm','tl','tr','rm'],['lm','tl','tc','tr','rm'],['ll','lm','tl','tr','rm','rl'],['ll','lm','tl','tc','tr','rm','rl']];
+const over=()=>V.phase==='over';
+function seatEl(s,i,spot){const v=V,[x,y]=P[spot],on=v.turn===i,cls=[on?'on':'',s.won&&v.phase==='handover'?'win':'',s.inHand&&s.folded?'fold':'',s.out||s.quit?'gone':'',spot[0]==='t'?'high':spot].join(' ');
+  const five=v.phase==='handover'&&v.results&&s.won?v.results.flatMap(r=>r.winners.includes(s.name)?r.five:[]):[];
+  const cards=s.cards&&!s.folded?`<div class="mini up">${s.cards.map(c=>cardEl(c,'s '+(five.length?(five.includes(c)?'hit':'dim'):''))).join('')}</div>`:s.inHand&&!s.folded&&v.phase!=='over'?'<div class="mini"><span class="back"></span><span class="back"></span></div>':'';
+  let a='',b='';if(s.quit)a='Left';else if(s.out)a='Out';else if(s.won&&v.phase==='handover'){a='+'+num(s.won);b='bet'}else if(s.allin){a='All-in';b='bet'}else if(!s.inHand)a='Next hand';else if(s.last){a=s.last;b=s.bet?'bet':''}
+  if(s.away&&!s.out&&!s.quit)a=a?a+', away':'Away';else if(s.last==='Call'&&s.bet)a='Call '+num(s.bet);
+  return `<div class="seat ${cls}" style="left:${x}%;top:${y}%">${cards}<div class="pod"><div class="nm">${esc(s.name)}</div><div class="ch">${num(s.chips)}</div>${on?'<div class="tm" data-tm></div>':''}</div>${v.button===i&&v.phase!=='over'?'<div class="d" title="Dealer">D</div>':''}<div class="act ${b}">${esc(a)}</div></div>`}
+function resultText(){const r=V.results;if(!r)return'';const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
+  const shown=[];for(const p of r){if(!p.contested&&r.length>1)continue;const q=shown.find(x=>x.hand===p.hand&&x.winners.join()===p.winners.join());if(q)q.amount+=p.amount;else shown.push({...p})}
+  return shown.map((p,k)=>{const you=p.winners.length===1&&p.winners[0]===V.you.name;return `${esc(you?'You':list(p.winners))} ${p.winners.length>1?'split':you?'win':'wins'} ${num(p.amount)}${shown.length>1&&k?' on the side':''}${p.hand?`<small>${esc(p.hand)}</small>`:''}`}).join('<br>')}
+function table(){const v=V,n=v.seats.length,mi=v.you.i,me=v.seats[mi];
+  if(over())return overScreen();
+  const order=[];for(let k=1;k<=n;k++){const i=(Math.max(mi,0)+k)%n;if(i!==mi)order.push(i)}
+  const spots=SPOTS[Math.min(order.length,7)];
+  const hits=v.phase==='handover'&&v.results?v.results[0].five:[];
+  const board=[0,1,2,3,4].map(k=>v.board[k]==null?'<span class="c slot"></span>':cardEl(v.board[k],(k>=seenBoard?'new ':'')+(hits.length?(hits.includes(v.board[k])?'hit':'dim'):''))).join('');seenBoard=v.board.length;
+  const side=v.pots.length>1?`<small>Main ${num(v.pots[0])}, side ${v.pots.slice(1).map(num).join(' + ')}</small>`:'';
+  $('#app').innerHTML=`<div id="t"><div class="top">${LOGO}<div class="grow"><div class="b">Blinds ${num(v.blinds[0])}/${num(v.blinds[1])}</div><div class="muted" id="lv"></div></div><button class="ic" id="rules" aria-label="How to play">?</button><button class="ic" id="menu" aria-label="Menu">☰</button></div>
+  <div class="boat"><div class="hull"></div>${order.slice(0,7).map((i,k)=>seatEl(v.seats[i],i,spots[k])).join('')}<div class="mid" style="top:${n>6?59:56}%"><div class="pot">${v.phase==='handover'?'&nbsp;':'Pot '+num(v.pot)}${side}</div><div class="board">${board}</div></div></div>
+  ${me?meEl(me,mi):''}<div class="do" id="do">${doEl(me)}</div></div>`;
+  bind(me);light()}
+function meEl(me,mi){const v=V,win=me.won&&v.phase==='handover',five=win&&v.results?v.results.flatMap(r=>r.winners.includes(me.name)?r.five:[]):[];
+  const cards=me.cards?me.cards.map(c=>cardEl(c,'l '+(five.length?(five.includes(c)?'hit':'dim'):''))).join(''):'<span class="c l slot"></span><span class="c l slot"></span>';
+  const t=win?`+${num(me.won)}`:me.folded?'Folded':me.hand||(me.allin?'All-in':'');
+  return `<div class="me"><div class="hand ${me.folded?'fold':''}">${cards}</div><div class="who"><div class="row"><span class="ch">${num(me.chips)}</span>${v.button===mi?'<span class="d" style="position:static;text-align:center" title="Dealer">D</span>':''}<span class="muted">${me.bet?'in for '+num(me.bet):v.sb===mi&&v.phase==='bet'?'small blind':''}</span></div><div class="hn">${esc(t)}</div>${v.turn===mi&&!G?'<div class="bar"><div class="tm" data-tm style="height:5px"></div></div>':''}</div></div>`}
+const potTo=f=>{const a=V.you.act;return Math.max(a.minTo,Math.min(a.maxTo,Math.round(V.currentBet+f*(V.pot+a.toCall))))};
+function doEl(me){const v=V,a=v.you.act;
+  if(!me)return '<div class="say">Watching</div>';
+  if(v.you.idle&&!a&&me.chips>0)return `<div class="say">You've timed out twice, so you're being folded.</div><button class="go" id="back">I'm back</button>`;
+  if(a){
+    if(panel){const allin=raiseTo>=a.maxTo;return `<div class="pre"><button data-to="${a.minTo}">Min</button><button data-to="${potTo(.5)}">½ pot</button><button data-to="${potTo(1)}">Pot</button><button data-to="${a.maxTo}">All-in</button></div><div class="sl"><button id="dn" aria-label="Less">−</button><input type="range" id="rg" aria-label="Amount" min="${a.minTo}" max="${a.maxTo}" step="1" value="${raiseTo}"><button id="up" aria-label="More">+</button></div><div class="g2"><button class="go" id="cl" style="background:var(--panel);color:var(--ink)">Back</button><button class="go" id="rs">${raiseLabel(allin)}</button></div>`}
+    const allCall=a.toCall>=me.chips;
+    return `<div class="acts"><button id="fo">Fold</button><button class="call" id="ca">${a.canCheck?'Check':allCall?`All-in<br>${num(a.toCall)}`:`Call<br>${num(a.toCall)}`}</button><button class="raise" id="ra" ${a.canRaise?'':'disabled'}>${v.currentBet?'Raise…':'Bet…'}</button></div>`}
+  if(v.phase==='handover'){
+    if(v.you.canRebuy&&!v.you.declined)return `<div class="say">You're out of chips<small>${v.you.rebuysLeft} rebuy${v.you.rebuysLeft>1?'s':''} left. <span data-cd></span></small></div><div class="g2"><button class="go" id="nrb" style="background:var(--panel);color:var(--ink)">I'm done</button><button class="go" id="rb">Rebuy ${num(v.settings.stack)}</button></div>`;
+    const canShow=me.cards&&!me.shown;
+    return `<div class="say">${resultText()||esc(v.note||'Next hand coming up')}</div><div class="${canShow?'g2':''}" style="${canShow?'':'display:grid'}">${canShow?'<button class="go" id="sh" style="background:var(--panel);color:var(--ink)">Show cards</button>':''}<button class="go" id="nx" ${v.you.ready?'disabled style="opacity:.6"':''}>${v.you.ready?'Waiting for the others':'Next hand'} <span data-cd></span></button></div>`}
+  if(me.out)return `<div class="say">You're out<small>Stick around and watch, or leave from the menu.</small></div>`;
+  if(v.phase==='runout')return `<div class="say">All-in. Running the board out…</div>`;
+  const t=v.seats[v.turn];return `<div class="say">${me.inHand?'':'You\'re in from the next hand. '}${t?`Waiting for ${esc(t.name)}`:''}</div>`}
+const raiseLabel=allin=>allin?`All-in ${num(raiseTo)}`:`${V.currentBet?'Raise to':'Bet'} ${num(raiseTo)}`;
+function setRaise(x){const a=V.you.act;if(!a)return;raiseTo=Math.max(a.minTo,Math.min(a.maxTo,Math.round(x)));const r=$('#rg');if(r)r.value=raiseTo;const b=$('#rs');if(b)b.textContent=raiseLabel(raiseTo>=a.maxTo)}
+function bind(){const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f},a=V.you.act,seq=V.seq;
+  on('rules',rules);on('menu',menu);
+  on('fo',()=>a.canCheck?confirmBox('You can check for free. Fold anyway?','Fold',()=>act({type:'fold',seq})):act({type:'fold',seq}));
+  on('ca',()=>act({type:a.canCheck?'check':'call',seq}));
+  on('ra',()=>{panel=true;raiseTo=a.minTo;table()});on('cl',()=>{panel=false;table()});
+  on('rs',()=>{panel=false;act({type:'raise',to:raiseTo,seq})});
+  $$('[data-to]').forEach(b=>b.onclick=()=>setRaise(+b.dataset.to));
+  if($('#rg'))$('#rg').oninput=e=>{const x=+e.target.value,step=V.blinds[0];setRaise(x>=a.maxTo||x<=a.minTo?x:Math.round(x/step)*step)};
+  on('dn',()=>setRaise(raiseTo-V.blinds[1]));on('up',()=>setRaise(raiseTo+V.blinds[1]));
+  on('nx',()=>act({type:'ready'}));on('sh',()=>act({type:'show'}));on('rb',()=>act({type:'rebuy'}));on('nrb',()=>act({type:'norebuy'}));on('back',()=>act({type:'back'}))}
+function light(){if(!V)return;const now=Date.now()+skew,left=Math.max(0,V.deadline-now);
+  const l=$('#lv');if(l){const s=Math.max(0,Math.ceil((V.levelEnds-now)/1000));l.textContent=V.nextBlinds?(s?`${num(V.nextBlinds[0])}/${num(V.nextBlinds[1])} in ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`:'Blinds go up next hand'):'Top blinds'}
+  const w=Math.min(100,100*left/(V.settings.turnSecs*1000));$$('[data-tm]').forEach(e=>{const bot=V.seats[V.turn]&&V.seats[V.turn].bot;e.style.width=bot?'100%':w+'%';e.classList.toggle('low',!bot&&w<30)});
+  $$('[data-cd]').forEach(e=>e.textContent=left?`(${Math.ceil(left/1000)})`:'')}
+setInterval(light,250);
+
+function overScreen(){const v=V,rank=v.ranking||[],w=rank[0],me=v.you.name;
+  $('#app').innerHTML=`<main>${brand()}<div class="card center"><h2 style="font-size:28px;margin:4px 0">${w===me?'You win!':esc(w)+' wins!'}</h2><p class="muted" style="margin:0">${num(v.handNo)} hands, blinds got to ${num(v.blinds[0])}/${num(v.blinds[1])}</p></div>
+  <div class="card">${rank.map((n,i)=>{const s=v.seats.find(x=>x.name===n);return `<div class="pad" ${i?'':'style="border:0"'}><b style="width:26px">${i+1}</b><span class="grow">${esc(n)}</span><span class="muted">${s.quit?'left':s.chips?num(s.chips):''}</span></div>`}).join('')}</div>
+  ${G?'<button class="btn" id="again">Play again</button>':v.you.isHost?'<button class="btn" id="again">Play again</button>':`<p class="center muted">Waiting for ${esc(ROOM?ROOM.host:'the host')} to deal another…</p>`}<button class="btn alt" id="out">Leave</button></main>`;
+  if($('#again'))$('#again').onclick=async()=>{if(G)return soloStart();$('#again').disabled=true;const r=await api('/api/rr/start',{code:ON.code,pid:ON.pid,settings:V.settings});if(!r.ok){toast(r.error||'Could not start');$('#again').disabled=false}};
+  $('#out').onclick=()=>{if(G){soloEnd()}else{act({type:'quit'});leaveOnline()}}}
+function soloEnd(){ls.del(SOLO);G=null;V=null;VIEW='home';render()}
+
+/* ===== pop-ups ===== */
+function box(html){const o=$('#ov');o.innerHTML=`<div class="card" role="dialog" aria-modal="true">${html}</div>`;o.classList.add('on');o.onclick=e=>{if(e.target===o)shut()};if($('#x'))$('#x').onclick=shut}
+const shut=()=>$('#ov').classList.remove('on');
+function confirmBox(q,yes,f){box(`<p style="margin-top:0;font-weight:700">${q}</p><button class="btn" id="y">${yes}</button><button class="btn alt" id="x">Cancel</button>`);$('#y').onclick=()=>{shut();f()}}
+function menu(){box(`<h2 style="margin:0 0 8px">Menu</h2><label class="chk"><input type="checkbox" id="four" ${SETTINGS.four?'checked':''}> Four-colour cards (each suit its own colour)</label>
+  ${ON?`<p class="muted">Game code ${ON.code}. ${V&&V.rebuysOpen?'New players can still join.':'It\'s too late for new players to join.'}</p>`:''}
+  ${G?'<button class="btn alt" id="pause">Save and leave</button><button class="btn alt" id="quit">End this game</button>':'<button class="btn alt" id="quit">Leave for good</button>'}<button class="btn" id="x">Back to the table</button>`);
+  $('#four').onchange=e=>{SETTINGS.four=e.target.checked;saveSet();table()};
+  if($('#pause'))$('#pause').onclick=()=>{shut();E.setConnected(G,'me',false,Date.now());ls.set(SOLO,{t:Date.now(),G});G=null;V=null;VIEW='home';render()};
+  $('#quit').onclick=()=>G?confirmBox('End this game? It can\'t be picked up again.','End game',soloEnd):confirmBox('Leave for good? Your hand is folded and your chips go out of play. If you just need a minute, close the page and come back.','Leave',async()=>{await act({type:'quit'});leaveOnline()})}
+function rules(){const ex=[['Straight flush','9h 8h 7h 6h 5h'],['Four of a kind','Qc Qd Qh Qs 4d'],['Full house','Jc Jd Jh 8s 8c'],['Flush','Ks Ts 8s 5s 2s'],['Straight','8c 7d 6h 5s 4c'],['Three of a kind','7c 7d 7h Ks 2d'],['Two pair','Ac Ad 6h 6s 9c'],['Pair','Tc Td Kh 7s 3c'],['High card','As Jd 8h 5c 2s']];
+  box(`<div class="row"><h2 class="grow" style="margin:0">How to play</h2><button class="btn small alt" id="x">Close</button></div>
+  <p>You get two cards of your own. Five more go face up in the middle for everyone: three (the flop), then one (the turn), then one (the river). Best five cards out of your seven wins the pot.</p>
+  <p>There's a round of betting before the flop and after each deal. On your turn you can <b>fold</b> (give up the hand), <b>check</b> (pass, if nobody has bet), <b>call</b> (match the bet) or <b>raise</b>. If everyone else folds, you win without showing.</p>
+  <h3>Hands, best to worst</h3>${ex.map(([n,h])=>`<div class="hr"><span>${C.cards(h).map(c=>cardEl(c,'s')).join('')}</span><span>${n}</span></div>`).join('')}
+  <h3>Blinds</h3><p>Two players put chips in before each hand, and the job moves around the table. The blinds keep going up, so you can't sit and wait forever.</p>
+  <h3>Going all-in</h3><p>You can always call with whatever you have left. You then play only for the part of the pot you matched, and the rest goes into a side pot for the others.</p>
+  <h3>Winning</h3><p>Lose all your chips and you're out, unless rebuys are still open. Last one with chips wins. The game also ends if only computer players are left.</p>
+  <h3>Dropping out</h3><p>Lose your connection and your seat and chips are kept, but you still pay blinds. Rejoin with the same code and name.</p>`)}
+
+let lock=null;
+async function wake(){try{if(V&&!lock&&navigator.wakeLock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{const vis=document.visibilityState==='visible';
+  if(G&&G.phase!=='over'){E.setConnected(G,'me',vis,Date.now());ls.set(SOLO,{t:Date.now(),G});if(vis)soloSync()}
+  if(!vis)return;wake();if(ON&&(!es||es.readyState===2))connect()});
+
+(function boot(){const join=(new URLSearchParams(location.search).get('join')||'').toUpperCase();api('/api/ping');const s=ls.get(SESS,null);
+  if(s&&s.code&&(!join||join===s.code))return goOnline(s);
+  if(join){VIEW='join';return joinScreen(join)}
+  render()})();
+</script>
+</body>
+</html>
