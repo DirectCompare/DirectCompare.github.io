@@ -32,11 +32,13 @@ label.chk{display:flex;gap:9px;align-items:center;color:var(--ink)}label.chk inp
 .code{font-size:46px;font-weight:900;letter-spacing:8px;color:var(--brass);text-align:center;padding-left:8px}
 
 /* table */
-#t{height:100vh;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 8px calc(8px + env(safe-area-inset-bottom))}
+#t{height:calc(100vh / var(--z,1));height:calc(100dvh / var(--z,1));max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) 8px calc(8px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:8px;height:46px;flex:none}
 .top svg{width:32px;height:32px}.top .b{font-weight:800;font-variant-numeric:tabular-nums}.top .muted{font-size:13px}
 .ic{background:var(--panel);border:0;border-radius:10px;min-width:40px;height:36px;font-weight:800}
-.boat{position:relative;flex:1;min-height:270px;margin:6px 4px 0}
+.boat{position:relative;flex:1;min-height:270px;max-height:500px;margin:auto 4px}.boat.few{max-height:410px}
+#t.tall .c:not(.s){--w:50px}#t.tall .c.l{--w:82px}#t.tall .seat{width:94px}#t.tall .pod .nm{font-size:13.5px}#t.tall .pod .ch{font-size:16px}#t.tall .act{font-size:13px}#t.tall .me .ch{font-size:30px}#t.tall .me .hn{font-size:17px}#t.tall .pot{font-size:19px}
+#t.tall.few .c:not(.s){--w:53px}#t.tall.few .c.l{--w:88px}#t.tall.few .seat{width:112px}#t.tall.few .c.s{--w:34px}#t.tall.few .fl .c.s,#t.tall.few .fr .c.s{--w:27px}#t.tall.few .pod .nm{font-size:15px}#t.tall.few .pod .ch{font-size:19px}#t.tall.few .act{font-size:14.5px}
 .hull{position:absolute;inset:26px 26px 20px;background:var(--water);border:9px solid var(--timber);border-radius:48% 48% 40% 40% / 30% 30% 22% 22%;box-shadow:0 0 0 3px var(--timber2),inset 0 0 0 3px var(--timber2)}
 .seat{position:absolute;width:88px;transform:translate(-50%,-50%);text-align:center;z-index:2}
 .pod{background:var(--deep);border-radius:11px;padding:4px 4px 5px;box-shadow:0 0 0 1.5px var(--line);position:relative;overflow:hidden}
@@ -49,7 +51,7 @@ label.chk{display:flex;gap:9px;align-items:center;color:var(--ink)}label.chk inp
 .tm.low{background:#ff6a55}
 .mini{position:absolute;left:0;right:0;bottom:calc(100% - 9px);display:flex;justify-content:center;gap:2px}
 .back{width:20px;height:28px;border-radius:4px;background:repeating-linear-gradient(45deg,#a8482f 0 3px,#8d3822 3px 6px);box-shadow:0 0 0 1.5px var(--paper)}
-.pod{z-index:1}.seat .mini.up{bottom:calc(100% + 4px);gap:4px}.seat.high .mini.up{bottom:auto;top:calc(100% + 3px)}.seat.ll .mini.up,.seat.lm .mini.up{inset:0 auto auto calc(100% + 18px)}.seat.rl .mini.up,.seat.rm .mini.up{inset:0 calc(100% + 6px) auto auto}
+.pod{z-index:1}.seat .mini.up{bottom:calc(100% + 4px);gap:4px}.seat.high .mini.up{bottom:auto;top:calc(100% + 3px)}.seat.ll .mini.up,.seat.lm .mini.up,.seat.fl .mini.up{inset:0 auto auto calc(100% + 18px)}.seat.rl .mini.up,.seat.rm .mini.up,.seat.fr .mini.up{inset:0 calc(100% + 6px) auto auto}
 .act{font-size:12px;font-weight:700;min-height:17px;color:var(--ink);white-space:nowrap}
 .act.bet{color:var(--brass)}
 .d{position:absolute;right:-7px;top:50%;width:22px;height:22px;border-radius:50%;background:var(--paper);color:#1d2326;font-weight:900;font-size:12px;line-height:22px;z-index:3}
@@ -79,6 +81,7 @@ label.chk{display:flex;gap:9px;align-items:center;color:var(--ink)}label.chk inp
 input[type=range]{padding:0;border:0;background:none;accent-color:var(--brass);height:42px;flex:1}
 .say{text-align:center;font-weight:700;font-size:16px;padding:2px 6px}.say small{display:block;font-weight:500;color:var(--muted);font-size:14px}
 .g2{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+#app,#ov .card,#toast{zoom:var(--z,1)}
 #ov{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;z-index:45;padding:18px;background:rgba(4,16,18,.82);overflow:auto}#ov.on{display:flex}#ov .card{max-width:480px;width:100%}
 .hr{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.hr span:first-child{display:flex;gap:2px}
 #toast{position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--paper);color:#1d2326;font-weight:700;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;width:max-content;max-width:90vw;text-align:center}#toast.show{opacity:1}
@@ -638,6 +641,15 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 async function api(path,data){try{const r=await fetch(API+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});let j={};try{j=await r.json()}catch(e){}j.ok=r.ok;j.status=r.status;return j}catch(e){return{ok:false,status:0,error:'No connection. Check your signal and try again.'}}}
 const brand=sub=>`<div class="brand">${LOGO}<h1>River Rats</h1></div>${sub?`<p class="sub">${sub}</p>`:''}`;
 
+/* ===== fit the screen ===== */
+// Phones in "Desktop site" mode, and tablets, lay the page out far wider than it needs. Scale everything up to fill the width.
+let zw=0,Z=1;
+function fit(){if(innerWidth===zw)return;zw=innerWidth; // width only, so the keyboard opening doesn't change the size
+  Z=navigator.maxTouchPoints>0&&innerWidth>560&&innerHeight>innerWidth?Math.max(1,Math.min(innerWidth/412,innerHeight/680)):1;
+  document.documentElement.style.setProperty('--z',Z)}
+const logicalH=()=>innerHeight/Z;
+fit();addEventListener('resize',()=>{const h=logicalH()>=700;fit();if(V&&!panel&&h!==fit.h){fit.h=h;render()}});
+
 /* ===== cards ===== */
 const SYM=['♣','♦','♥','♠'],SN=['clubs','diamonds','hearts','spades'];
 function cardEl(c,cls=''){const s=c&3,r=C.RANKS[c>>2],col=SETTINGS.four?['grn','blue','h',''][s]:['','d4','h',''][s];return `<span class="c ${col} ${cls}" role="img" aria-label="${r==='T'?'10':r} of ${SN[s]}">${r==='T'?'10':r}<i>${SYM[s]}</i></span>`}
@@ -734,8 +746,8 @@ function lobby(){const link=location.origin+location.pathname+'?join='+ROOM.code
 
 /* ===== the table ===== */
 // Where opponents sit, clockwise from your left, as [x%, y%] of the boat.
-const P={ll:[12,82],lm:[12,38],tl:[20,13],tc:[50,10],tr:[80,13],rm:[88,38],rl:[88,82]};
-const SPOTS=[[],['tc'],['tl','tr'],['lm','tc','rm'],['lm','tl','tr','rm'],['lm','tl','tc','tr','rm'],['ll','lm','tl','tr','rm','rl'],['ll','lm','tl','tc','tr','rm','rl']];
+const P={fl:[15,42],fr:[85,42],ll:[12,82],lm:[12,38],tl:[20,13],tc:[50,10],tr:[80,13],rm:[88,38],rl:[88,82]};
+const SPOTS=[[],['tc'],['tl','tr'],['fl','tc','fr'],['lm','tl','tr','rm'],['lm','tl','tc','tr','rm'],['ll','lm','tl','tr','rm','rl'],['ll','lm','tl','tc','tr','rm','rl']];
 const over=()=>V.phase==='over';
 function seatEl(s,i,spot){const v=V,[x,y]=P[spot],on=v.turn===i,cls=[on?'on':'',s.won&&v.phase==='handover'?'win':'',s.inHand&&s.folded?'fold':'',s.out||s.quit?'gone':'',spot[0]==='t'?'high':spot].join(' ');
   const five=v.phase==='handover'&&v.results&&s.won?v.results.flatMap(r=>r.winners.includes(s.name)?r.five:[]):[];
@@ -753,8 +765,8 @@ function table(){const v=V,n=v.seats.length,mi=v.you.i,me=v.seats[mi];
   const hits=v.phase==='handover'&&v.results?v.results[0].five:[];
   const board=[0,1,2,3,4].map(k=>v.board[k]==null?'<span class="c slot"></span>':cardEl(v.board[k],(k>=seenBoard?'new ':'')+(hits.length?(hits.includes(v.board[k])?'hit':'dim'):''))).join('');seenBoard=v.board.length;
   const side=v.pots.length>1?`<small>Main ${num(v.pots[0])}, side ${v.pots.slice(1).map(num).join(' + ')}</small>`:'';
-  $('#app').innerHTML=`<div id="t"><div class="top">${LOGO}<div class="grow"><div class="b">Blinds ${num(v.blinds[0])}/${num(v.blinds[1])}</div><div class="muted" id="lv"></div></div><button class="ic" id="rules" aria-label="How to play">?</button><button class="ic" id="menu" aria-label="Menu">☰</button></div>
-  <div class="boat"><div class="hull"></div>${order.slice(0,7).map((i,k)=>seatEl(v.seats[i],i,spots[k])).join('')}<div class="mid" style="top:${n>6?59:56}%"><div class="pot">${v.phase==='handover'?'&nbsp;':'Pot '+num(v.pot)}${side}</div><div class="board">${board}</div></div></div>
+  $('#app').innerHTML=`<div id="t" class="${logicalH()>=700?'tall':''} ${order.length<=3?'few':''}"><div class="top">${LOGO}<div class="grow"><div class="b">Blinds ${num(v.blinds[0])}/${num(v.blinds[1])}</div><div class="muted" id="lv"></div></div><button class="ic" id="rules" aria-label="How to play">?</button><button class="ic" id="menu" aria-label="Menu">☰</button></div>
+  <div class="boat ${order.length<=3?'few':''}"><div class="hull"></div>${order.slice(0,7).map((i,k)=>seatEl(v.seats[i],i,spots[k])).join('')}<div class="mid" style="top:${order.length<=3?70:n>6?59:56}%"><div class="pot">${v.phase==='handover'?'&nbsp;':'Pot '+num(v.pot)}${side}</div><div class="board">${board}</div></div></div>
   ${me?meEl(me,mi):''}<div class="do" id="do">${doEl(me)}</div></div>`;
   bind(me);light()}
 function meEl(me,mi){const v=V,win=me.won&&v.phase==='handover',five=win&&v.results?v.results.flatMap(r=>r.winners.includes(me.name)?r.five:[]):[];
