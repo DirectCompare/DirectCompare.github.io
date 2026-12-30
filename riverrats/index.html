@@ -71,7 +71,7 @@ label.chk{display:flex;gap:9px;align-items:center;color:var(--ink)}label.chk inp
 .me .who{flex:1;min-width:0}.me .ch{font-size:25px;font-weight:900;color:var(--brass);font-variant-numeric:tabular-nums;line-height:1.1}
 .me .hn{font-weight:700;font-size:15px;min-height:21px}
 .bar{height:5px;border-radius:3px;background:var(--panel);position:relative;overflow:hidden;margin-top:5px}
-.do{flex:none;min-height:122px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
+.sd~.do{min-height:64px}.do{flex:none;min-height:122px;display:flex;flex-direction:column;justify-content:flex-end;gap:8px}
 .acts{display:grid;grid-template-columns:1fr 1.25fr 1.25fr;gap:8px}
 .acts button,.go{border:0;border-radius:13px;min-height:58px;font-weight:800;font-size:17px;line-height:1.15;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--line)}
 .acts .call{background:var(--paper);color:#1d2326;box-shadow:none}.acts .raise,.go{background:var(--brass);color:#2a1a08;box-shadow:none}
@@ -85,6 +85,22 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--brass);h
 #ov{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;z-index:45;padding:18px;background:rgba(4,16,18,.82);overflow:auto}#ov.on{display:flex}#ov .card{max-width:480px;width:100%}
 .hr{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.hr span:first-child{display:flex;gap:2px}
 #toast{position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top));transform:translateX(-50%);background:var(--paper);color:#1d2326;font-weight:700;padding:10px 16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;width:max-content;max-width:90vw;text-align:center}#toast.show{opacity:1}
+/* showdown */
+.sd{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;text-align:center}
+.tiles{display:grid;gap:6px;justify-content:center;grid-template-columns:repeat(4,minmax(0,1fr))}
+.n1 .tiles{grid-template-columns:minmax(0,220px)}.n2 .tiles,.n4 .tiles{grid-template-columns:repeat(2,minmax(0,190px))}.n3 .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{background:var(--panel);border-radius:12px;padding:5px 4px 6px;min-width:0}
+.tile.won{box-shadow:0 0 0 3px #7ddc9a}
+.tile .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px}
+.two2{display:flex;justify-content:center;gap:4px}
+.has{font-size:13px;font-weight:700;line-height:1.2;margin-top:6px;min-height:16px}.me .has{font-size:16px;text-align:center}
+#t .sd .tile .c{--w:38px}#t .sd.n1 .tile .c{--w:64px}#t .sd.n2 .tile .c{--w:58px}#t .sd.n3 .tile .c{--w:48px}#t .sd.n4 .tile .c{--w:44px}
+.n1 .has,.n2 .has{font-size:16px}
+.win{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:29px;line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}
+.amt{font-weight:900;font-size:22px;color:var(--brass);line-height:1.2;font-variant-numeric:tabular-nums}
+.also{font-size:14px;color:var(--muted);line-height:1.25}
+@media (max-height:700px){#t .sd .tile .c{--w:32px}#t .sd.n1 .tile .c,#t .sd.n2 .tile .c{--w:46px}#t .sd.n3 .tile .c{--w:42px}#t .sd.n4 .tile .c{--w:34px}#t .sd .board .c{--w:36px}.win{font-size:23px}.amt{font-size:18px}.tile .nm{font-size:13px;margin-bottom:2px}.has{font-size:12px;margin-top:4px}.me .has{font-size:14px}.sd~.do{min-height:52px}.sd~.me{padding-top:2px;padding-bottom:4px}.sd~.me .c.l{--w:48px}}
+@media (max-height:610px){#t .sd .tile .c{--w:26px}#t .sd .board .c{--w:32px}.sd{gap:3px;overflow-y:auto}.win{font-size:19px}.has{font-size:11.5px;margin-top:3px}.also{font-size:12.5px}.sd~.me .c.l{--w:38px}}
 @media (max-height:700px){.seat .c.s{--w:22px}.c.l{--w:56px}.do{min-height:112px}.acts button,.go{min-height:50px}.c{--w:40px}.hull{inset:20px 26px 14px}}
 @media (max-width:350px){.seat{width:78px}.c{--w:37px}}
 @media (prefers-reduced-motion:reduce){.c.new{animation:none}}
@@ -755,24 +771,40 @@ function seatEl(s,i,spot){const v=V,[x,y]=P[spot],on=v.turn===i,cls=[on?'on':'',
   let a='',b='';if(s.quit)a='Left';else if(s.out)a='Out';else if(s.won&&v.phase==='handover'){a='+'+num(s.won);b='bet'}else if(s.allin){a='All-in';b='bet'}else if(!s.inHand)a='Next hand';else if(s.last){a=s.last;b=s.bet?'bet':''}
   if(s.away&&!s.out&&!s.quit)a=a?a+', away':'Away';else if(s.last==='Call'&&s.bet)a='Call '+num(s.bet);
   return `<div class="seat ${cls}" style="left:${x}%;top:${y}%">${cards}<div class="pod"><div class="nm">${esc(s.name)}</div><div class="ch">${num(s.chips)}</div>${on?'<div class="tm" data-tm></div>':''}</div>${v.button===i&&v.phase!=='over'?'<div class="d" title="Dealer">D</div>':''}<div class="act ${b}">${esc(a)}</div></div>`}
-function resultText(){const r=V.results;if(!r)return'';const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
-  const shown=[];for(const p of r){if(!p.contested&&r.length>1)continue;const q=shown.find(x=>x.hand===p.hand&&x.winners.join()===p.winners.join());if(q)q.amount+=p.amount;else shown.push({...p})}
-  return shown.map((p,k)=>{const you=p.winners.length===1&&p.winners[0]===V.you.name;return `${esc(you?'You':list(p.winners))} ${p.winners.length>1?'split':you?'win':'wins'} ${num(p.amount)}${shown.length>1&&k?' on the side':''}${p.hand?`<small>${esc(p.hand)}</small>`:''}`}).join('<br>')}
+const list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];
+// Pots won by the same player with the same hand, added together. The main pot comes first, and its winner always holds the best hand.
+function wins(){const out=[],r=V.results||[];for(const p of r){if(!p.contested&&r.length>1)continue;const q=out.find(x=>x.hand===p.hand&&x.winners.join()===p.winners.join());if(q)q.amount+=p.amount;else out.push({...p})}return out}
+// "Pair of kings" becomes "a pair of kings" in the middle of a sentence.
+const inWords=h=>(/^(Pair|Straight|Flush|Full|Royal)/.test(h)?'a ':'')+h[0].toLowerCase()+h.slice(1);
+const who=p=>{const n=p.winners.map(x=>x===V.you.name?'You':x);return esc(list(n.includes('You')?['You',...n.filter(x=>x!=='You')]:n))};
+const isYou=p=>p.winners.length===1&&p.winners[0]===V.you.name;
+const winLine=p=>p.winners.length>1?`${who(p)} split the pot with ${esc(inWords(p.hand))}`:`${who(p)} ${isYou(p)?'win':'wins'} with ${esc(inWords(p.hand))}`;
+function resultText(){return wins().map(p=>`${who(p)} ${isYou(p)?'win':'wins'} ${num(p.amount)}`).join('<br>')}
+
+/* Cards up: every hand still in, what it is, and who won. Used while an all-in runs out, then for the result. */
+const cardsUp=()=>V.phase==='runout'||(V.phase==='handover'&&!!V.results&&V.results.some(x=>x.hand));
+const bestOf=s=>s.won&&V.phase==='handover'?C.bestFive(s.cards.concat(V.board)):null;
+const mark=(c,best)=>best?(best.includes(c)?'hit':'dim'):'';
+function showdownEl(order,board){const v=V,w=v.phase==='handover'?wins():[];
+  const tiles=order.map(i=>v.seats[i]).filter(s=>s.inHand&&!s.folded&&s.cards),n=tiles.length;
+  const head=w.length?`<div class="win">${winLine(w[0])}</div><div class="amt">${w[0].winners.length>1?`Pot ${num(w[0].amount)}`:`+${num(w[0].amount)}`}</div>${w.slice(1).map(p=>`<div class="also">${who(p)} ${p.winners.length>1?'split':isYou(p)?'take':'takes'} a side pot, +${num(p.amount)}</div>`).join('')}`
+    :`<div class="win">All in</div><div class="amt">Pot ${num(v.pot)}</div>`;
+  return `<div class="sd n${n}"><div class="tiles">${tiles.map(s=>{const b=bestOf(s);return `<div class="tile ${b?'won':''}"><div class="nm">${esc(s.name)}</div><div class="two2">${s.cards.map(c=>cardEl(c,mark(c,b))).join('')}</div><div class="has">${esc(s.hand||'')}</div></div>`}).join('')}</div><div class="head" role="status">${head}</div><div class="board">${board}</div></div>`}
 function table(){const v=V,n=v.seats.length,mi=v.you.i,me=v.seats[mi];
   if(over())return overScreen();
   const order=[];for(let k=1;k<=n;k++){const i=(Math.max(mi,0)+k)%n;if(i!==mi)order.push(i)}
   const spots=SPOTS[Math.min(order.length,7)];
-  const hits=v.phase==='handover'&&v.results?v.results[0].five:[];
+  const up=cardsUp(),hits=v.phase==='handover'&&v.results?up?wins()[0].five:v.results[0].five:[];
   const board=[0,1,2,3,4].map(k=>v.board[k]==null?'<span class="c slot"></span>':cardEl(v.board[k],(k>=seenBoard?'new ':'')+(hits.length?(hits.includes(v.board[k])?'hit':'dim'):''))).join('');seenBoard=v.board.length;
   const side=v.pots.length>1?`<small>Main ${num(v.pots[0])}, side ${v.pots.slice(1).map(num).join(' + ')}</small>`:'';
   $('#app').innerHTML=`<div id="t" class="${logicalH()>=700?'tall':''} ${order.length<=3?'few':''}"><div class="top">${LOGO}<div class="grow"><div class="b">Blinds ${num(v.blinds[0])}/${num(v.blinds[1])}</div><div class="muted" id="lv"></div></div><button class="ic" id="rules" aria-label="How to play">?</button><button class="ic" id="menu" aria-label="Menu">☰</button></div>
-  <div class="boat ${order.length<=3?'few':''}"><div class="hull"></div>${order.slice(0,7).map((i,k)=>seatEl(v.seats[i],i,spots[k])).join('')}<div class="mid" style="top:${order.length<=3?70:n>6?59:56}%"><div class="pot">${v.phase==='handover'?'&nbsp;':'Pot '+num(v.pot)}${side}</div><div class="board">${board}</div></div></div>
+  ${up?showdownEl(order,board):`<div class="boat ${order.length<=3?'few':''}"><div class="hull"></div>${order.slice(0,7).map((i,k)=>seatEl(v.seats[i],i,spots[k])).join('')}<div class="mid" style="top:${order.length<=3?70:n>6?59:56}%"><div class="pot">${v.phase==='handover'?'&nbsp;':'Pot '+num(v.pot)}${side}</div><div class="board">${board}</div></div></div>`}
   ${me?meEl(me,mi):''}<div class="do" id="do">${doEl(me)}</div></div>`;
   bind(me);light()}
-function meEl(me,mi){const v=V,win=me.won&&v.phase==='handover',five=win&&v.results?v.results.flatMap(r=>r.winners.includes(me.name)?r.five:[]):[];
-  const cards=me.cards?me.cards.map(c=>cardEl(c,'l '+(five.length?(five.includes(c)?'hit':'dim'):''))).join(''):'<span class="c l slot"></span><span class="c l slot"></span>';
-  const t=win?`+${num(me.won)}`:me.folded?'Folded':me.hand||(me.allin?'All-in':'');
-  return `<div class="me"><div class="hand ${me.folded?'fold':''}">${cards}</div><div class="who"><div class="row"><span class="ch">${num(me.chips)}</span>${v.button===mi?'<span class="d" style="position:static;text-align:center" title="Dealer">D</span>':''}<span class="muted">${me.bet?'in for '+num(me.bet):v.sb===mi&&v.phase==='bet'?'small blind':''}</span></div><div class="hn">${esc(t)}</div>${v.turn===mi&&!G?'<div class="bar"><div class="tm" data-tm style="height:5px"></div></div>':''}</div></div>`}
+function meEl(me,mi){const v=V,win=me.won&&v.phase==='handover',up=cardsUp()&&me.inHand&&!me.folded,best=me.cards&&v.board.length>=3?bestOf(me):null;
+  const cards=me.cards?me.cards.map(c=>cardEl(c,'l '+(v.results&&v.results.some(x=>x.hand)?mark(c,best):''))).join(''):'<span class="c l slot"></span><span class="c l slot"></span>';
+  const t=up?(win?`+${num(me.won)}`:''):win?`+${num(me.won)}`:me.folded?'Folded':me.hand||(me.allin?'All-in':'');
+  return `<div class="me ${up&&best?'won':''}"><div><div class="hand ${me.folded?'fold':''}">${cards}</div>${up?`<div class="has">${esc(me.hand||'')}</div>`:''}</div><div class="who"><div class="row"><span class="ch">${num(me.chips)}</span>${v.button===mi?'<span class="d" style="position:static;text-align:center" title="Dealer">D</span>':''}<span class="muted">${me.bet?'in for '+num(me.bet):v.sb===mi&&v.phase==='bet'?'small blind':''}</span></div><div class="hn">${esc(t)}</div>${v.turn===mi&&!G?'<div class="bar"><div class="tm" data-tm style="height:5px"></div></div>':''}</div></div>`}
 const potTo=f=>{const a=V.you.act;return Math.max(a.minTo,Math.min(a.maxTo,Math.round(V.currentBet+f*(V.pot+a.toCall))))};
 function doEl(me){const v=V,a=v.you.act;
   if(!me)return '<div class="say">Watching</div>';
@@ -784,9 +816,9 @@ function doEl(me){const v=V,a=v.you.act;
   if(v.phase==='handover'){
     if(v.you.canRebuy&&!v.you.declined)return `<div class="say">You're out of chips<small>${v.you.rebuysLeft} rebuy${v.you.rebuysLeft>1?'s':''} left. <span data-cd></span></small></div><div class="g2"><button class="go" id="nrb" style="background:var(--panel);color:var(--ink)">I'm done</button><button class="go" id="rb">Rebuy ${num(v.settings.stack)}</button></div>`;
     const canShow=me.cards&&!me.shown;
-    return `<div class="say">${resultText()||esc(v.note||'Next hand coming up')}</div><div class="${canShow?'g2':''}" style="${canShow?'':'display:grid'}">${canShow?'<button class="go" id="sh" style="background:var(--panel);color:var(--ink)">Show cards</button>':''}<button class="go" id="nx" ${v.you.ready?'disabled style="opacity:.6"':''}>${v.you.ready?'Waiting for the others':'Next hand'} <span data-cd></span></button></div>`}
+    return `${cardsUp()?'':`<div class="say">${resultText()||esc(v.note||'Next hand coming up')}</div>`}<div class="${canShow?'g2':''}" style="${canShow?'':'display:grid'}">${canShow?'<button class="go" id="sh" style="background:var(--panel);color:var(--ink)">Show cards</button>':''}<button class="go" id="nx" ${v.you.ready?'disabled style="opacity:.6"':''}>${v.you.ready?'Waiting for the others':'Next hand'} <span data-cd></span></button></div>`}
   if(me.out)return `<div class="say">You're out<small>Stick around and watch, or leave from the menu.</small></div>`;
-  if(v.phase==='runout')return `<div class="say">All-in. Running the board out…</div>`;
+  if(v.phase==='runout')return `<div class="say">Dealing the rest of the board…</div>`;
   const t=v.seats[v.turn];return `<div class="say">${me.inHand?'':'You\'re in from the next hand. '}${t?`Waiting for ${esc(t.name)}`:''}</div>`}
 const raiseLabel=allin=>allin?`All-in ${num(raiseTo)}`:`${V.currentBet?'Raise to':'Bet'} ${num(raiseTo)}`;
 function setRaise(x){const a=V.you.act;if(!a)return;raiseTo=Math.max(a.minTo,Math.min(a.maxTo,Math.round(x)));const r=$('#rg');if(r)r.value=raiseTo;const b=$('#rs');if(b)b.textContent=raiseLabel(raiseTo>=a.maxTo)}
